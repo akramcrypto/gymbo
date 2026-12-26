@@ -581,7 +581,7 @@
     const tight = plain.replace(/ou/g, "u");
     return raw + " " + plain + " " + tight;
   }
-  const skel = (w) => String(w || "").toLowerCase().replace(/[aeiou0-9]/g, "").replace(/q/g, "k").replace(/c/g, "k").replace(/x/g, "ks");
+  const skel = (w) => String(w || "").toLowerCase().replace(/[aeiouwy0-9]/g, "").replace(/q/g, "k").replace(/c/g, "k").replace(/x/g, "ks");
   const fold = (s) => String(s || "").toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\u0600-\u06FF]+/g, " ").trim();
