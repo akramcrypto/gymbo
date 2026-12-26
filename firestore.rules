@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// One document per person, at users/{uid}. A signed-in user may read and write
+// that document and nothing else: no listing the collection, no reading anyone
+// else's list, no writing to another path.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid} {
+      allow get:    if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['saved', 'updated'])
+                    && request.resource.data.saved is list
+                    && request.resource.data.saved.size() <= 2000;
+      allow update: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['saved', 'updated'])
+                    && request.resource.data.saved is list
+                    && request.resource.data.saved.size() <= 2000;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow list:   if false;
+    }
+
+    // تذكيرات الحصص: كتابة فقط، بلا قراية، وفقط فـpush_subs
+    match /push_subs/{deviceId} {
+      allow read, delete: if false;
+      allow create, update: if request.resource.data.keys().hasOnly([
+          'endpoint','keys','tz','sessions','uid','updatedAt','disabled','sent','lastSentAt'
+        ])
+        && request.resource.data.endpoint is string
+        && request.resource.data.endpoint.size() <= 500
+        && request.resource.data.sessions is list
+        && request.resource.data.sessions.size() <= 20;
+    }
+
+    // سجل التمارين: كل واحد كيقرا ويكتب غير سجلو هو، وماشي أكثر من 400 تمرين
+    match /workouts/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['logs', 'updated'])
+        && request.resource.data.logs is map
+        && request.resource.data.logs.size() <= 400;
+    }
+
+    // nothing else in the database is readable or writable by a client
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
