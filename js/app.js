@@ -746,13 +746,51 @@
   function afterMuscle(id) {
     const canvas = $("#body3d");
     if (!canvas) return;
-    if (window.Body3D && !canvas.dataset.init) {
-      const ok = window.Body3D.init(canvas, id);
-      canvas.dataset.init = "1";
-      if (!ok) canvas.parentElement.innerHTML = '<div style="padding:30px;text-align:center;color:var(--muted);font-size:12px">3D ما خدمش فهاد المتصفح</div>';
-    } else if (window.Body3D) {
-      window.Body3D.highlight(id);
+    if (canvas.dataset.init === "1") {
+      const B = window.Body3D || window.Body3D_LEGACY;
+      if (B && B.highlight) B.highlight(id);
+      return;
     }
+    const failNote = (el) => {
+      if (!el.parentElement) return;
+      el.parentElement.insertAdjacentHTML("beforeend", '<div class="canvas-fail">3D ما خدمش فهاد المتصفح</div>');
+    };
+    const use = (B) => {
+      const c = $("#body3d");
+      if (!B || !c || c.dataset.init === "1") return;
+      const ok = B.init(c, id);
+      c.dataset.init = ok ? "1" : "0";
+      if (!ok) failNote(c);
+    };
+    const runLegacy = () => {
+      const c = $("#body3d");
+      if (!c || !window.Body3D_LEGACY) return;
+      const fresh = document.createElement("canvas");
+      fresh.id = "body3d";
+      fresh.setAttribute("aria-label", c.getAttribute("aria-label") || "");
+      c.replaceWith(fresh);
+      const ok = window.Body3D_LEGACY.init(fresh, id);
+      fresh.dataset.init = ok ? "1" : "0";
+      if (!ok) failNote(fresh);
+    };
+    const withLegacy = () => {
+      if (window.THREE) { runLegacy(); return; }
+      const tag = document.createElement("script");
+      tag.src = "assets/vendor/three.min.js";
+      tag.onload = runLegacy;
+      tag.onerror = () => { const c = $("#body3d"); if (c) failNote(c); };
+      document.head.appendChild(tag);
+    };
+    window.addEventListener("body3d-failed", withLegacy, { once: true });
+    if (window.Body3D) { use(window.Body3D); return; }
+    let settled = false;
+    const pick = () => {
+      if (settled) return;
+      settled = true;
+      use(window.Body3D || window.Body3D_LEGACY);
+    };
+    window.addEventListener("body3d-ready", pick, { once: true });
+    setTimeout(pick, 2500);
   }
 
   function afterMusic() {
