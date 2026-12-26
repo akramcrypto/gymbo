@@ -642,7 +642,7 @@
 
   function creditsSheet() {
     openSheet("المصادر والحقوق", `
-      <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل رسمة ديال التمارين من مجموعة Everkinetic، نفس الخط ديال الرسم فكل التمارين. الرخصة CC BY-SA 4.0. صور العضلات من Pexels، والموسيقى برخصة حرة.</p>
+      <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل رسمة ديال التمارين من مجموعة Everkinetic، نفس الخط ديال الرسم فكل التمارين. الرخصة CC BY-SA 4.0. الجسم ثلاثي الأبعاد من مشروع ecorche (Charleeh) برخصة CC BY-SA 4.0، مبني على BodyParts3D و Z-Anatomy: <a href="https://github.com/Charleeh/ecorche" target="_blank" rel="noopener" style="color:var(--green)">github.com/Charleeh/ecorche</a>. صور العضلات من Pexels، والموسيقى برخصة حرة.</p>
       <div id="credits-box"><div class="ex-skel">كنحمّلو…</div></div>
     `);
     fetch("data/credits.json", { cache: "no-cache" })
