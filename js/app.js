@@ -1162,7 +1162,7 @@
       ? r.used.map((u) => `<span class="plate-pill"><b class="num">${u[0]}</b> × ${u[1]}</span>`).join("")
       : '<span class="plate-pill none">بلا پلاكات</span>';
     box.innerHTML = `<div class="plate-side"><span class="plate-side-label">فكل جيهة</span><div class="plate-pills">${pills}</div></div>`
-      + `<p class="plate-total">المجموع: <b class="num">${bar}</b> + 2 × <b class="num">${Math.round(((r.exact ? t : r.made) - bar) / 2 * 100) / 100}</b> = <b class="num lime">${r.exact ? t : r.made}</b> kg</p>`
+      + `<p class="plate-total">المجموع: <b class="num">${bar}</b> + 2 × <b class="num">${Math.round(((r.exact ? t : r.made) - bar) / 2 * 100) / 100}</b> = <b class="num lime">${r.exact ? t : r.made}</b> كغ</p>`
       + (r.exact
         ? '<p class="plate-ok">الوزن كيتدار بالضبط.</p>'
         : `<p class="plate-warn">${t} كغ ما كيتدارش بالضبط بهاد الپلاكات. أقرب وزن ممكن: <b class="num">${r.made}</b> كغ${r.made < t ? " (ناقص " + r.gap + " كغ)" : ""}، ولا <b class="num">${r.next}</b> كغ إلا زدتي پلاكة 1.25 فكل جيهة.</p>`);
