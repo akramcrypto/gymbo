@@ -253,6 +253,7 @@
 
   /* ---------------- router ---------------- */
   function route() {
+    if (!$("#sheet").hidden) closeSheet();
     if (!state.profile) { showAuth(); return; }
     $("#auth").hidden = true;
     $("#shell").hidden = false;
