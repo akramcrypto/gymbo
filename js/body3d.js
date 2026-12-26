@@ -24,6 +24,7 @@ const COL = {
 
 let renderer = null, scene = null, camera = null, root = null, canvasEl = null;
 let dragging = false, lastX = 0, lastY = 0, spinY = 0, tiltX = 0, dist = 3.1;
+let baseScale = 1, loopOn = false, lastFrame = 0, resumeAt = 0, visible = true;
 let started = null, ready = false, current = null, failed = false;
 const parts = []; // {mesh, name, muscle:boolean, group}
 const timings = { load: 0, build: 0 };
@@ -71,11 +72,53 @@ function frame() {
   renderer.render(scene, camera);
 }
 
+/* حركة هادئة: دوران بطيء + تنفّس. ماشي تمرين مزيّف — هاد الموديل ما عندوش rig. */
+function breathe(t) {
+  if (!root) return;
+  const k = Math.sin(t * 0.0011);
+  root.scale.setScalar(baseScale * (1 + k * 0.007));
+  root.position.y = k * 0.009;
+}
+
+function loop(t) {
+  if (!loopOn) return;
+  const dt = lastFrame ? Math.min(64, t - lastFrame) : 16;
+  lastFrame = t;
+  if (root && visible) {
+    if (!dragging && t > resumeAt) spinY += dt * 0.00034;
+    breathe(t);
+  }
+  frame();
+  requestAnimationFrame(loop);
+}
+
+function startLoop() {
+  if (loopOn || !renderer) return;
+  try {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  } catch (e) { /* no matchMedia */ }
+  loopOn = true;
+  lastFrame = 0;
+  requestAnimationFrame(loop);
+}
+
+function stopLoop() {
+  loopOn = false;
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    visible = !document.hidden;
+    if (visible) lastFrame = 0;
+  });
+}
+
 function bindPointer() {
   const c = canvasEl;
   c.style.touchAction = "pan-y";
   c.addEventListener("pointerdown", (e) => {
     dragging = true;
+    resumeAt = Number.MAX_SAFE_INTEGER;
     lastX = e.clientX;
     lastY = e.clientY;
     try { c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -88,7 +131,7 @@ function bindPointer() {
     lastY = e.clientY;
     frame();
   });
-  const stop = () => { dragging = false; };
+  const stop = () => { dragging = false; resumeAt = performance.now() + 2600; };
   c.addEventListener("pointerup", stop);
   c.addEventListener("pointercancel", stop);
   c.addEventListener("pointerleave", stop);
@@ -142,6 +185,7 @@ function build(gltf) {
   model.position.set(-center2.x, -center2.y, -center2.z);
   holder.add(model);
   holder.scale.setScalar(s);
+  baseScale = s;
   root = holder;
   scene.add(root);
 
@@ -149,6 +193,7 @@ function build(gltf) {
   timings.build = Math.round(performance.now() - t0);
   ready = true;
   loading(false);
+  startLoop();
   paint(current);
 }
 
@@ -203,6 +248,7 @@ function init(canvas, muscle) {
   bindPointer();
   frame();
   loading(true);
+  if (ready) startLoop();
   if (!started) started = load();
   return true;
 }
@@ -217,5 +263,5 @@ function debug() {
   const hot = parts.filter((p) => p.mesh.material === p.hot).length;
   return { current: current, byGroup: byGroup, hotParts: hot, totalParts: parts.length, ready: ready, failed: failed };
 }
-window.Body3D = { init: init, highlight: highlight, info: () => window.__ecorcheInfo || null, debug: debug };
+window.Body3D = { init: init, highlight: highlight, start: startLoop, stop: stopLoop, info: () => window.__ecorcheInfo || null, debug: debug };
 window.dispatchEvent(new Event("body3d-ready"));

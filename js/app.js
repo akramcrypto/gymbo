@@ -44,6 +44,48 @@
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked */ }
     if (state.settings && state.settings.push) setTimeout(syncPush, 400);
+    cloudLogWrite();
+  }
+
+  /* ---------------- log sync (Firestore under his account) ---------------- */
+  let logSyncTimer = null;
+  function pruneLogs(logs) {
+    const keep = 90;
+    const out = {};
+    for (const ex of Object.keys(logs || {})) {
+      const days = logs[ex] || {};
+      const keys = Object.keys(days).sort().slice(-keep);
+      if (!keys.length) continue;
+      out[ex] = {};
+      for (const k of keys) {
+        const sets = (days[k] && days[k].sets ? days[k].sets : []).filter((s) => s.w || s.r || s.done);
+        out[ex][k] = { sets: sets, t: (days[k] && days[k].t) || 0 };
+      }
+    }
+    return out;
+  }
+  function cloudLogWrite() {
+    if (!fbReady || !fbDb || !fbFs || !state.profile || !state.profile.uid || state.local) return;
+    clearTimeout(logSyncTimer);
+    logSyncTimer = setTimeout(() => {
+      fbFs.setDoc(fbFs.doc(fbDb, "workouts", state.profile.uid), { logs: pruneLogs(state.logs), updated: Date.now() })
+        .catch(() => { /* offline: the device copy stays the source of truth */ });
+    }, 1500);
+  }
+  function cloudLogRead() {
+    if (!fbReady || !fbDb || !fbFs || !state.profile || !state.profile.uid || state.local) return;
+    fbFs.getDoc(fbFs.doc(fbDb, "workouts", state.profile.uid)).then((snap) => {
+      if (!snap.exists()) return;
+      const remote = (snap.data() && snap.data().logs) || {};
+      const merged = Object.assign({}, remote);
+      const local = state.logs || {};
+      for (const ex of Object.keys(local)) {
+        merged[ex] = Object.assign({}, remote[ex] || {}, local[ex]);
+      }
+      state.logs = merged;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked */ }
+      if (/^#muscle\//.test(location.hash || "")) route();
+    }).catch(() => { /* stays on the device copy */ });
   }
 
   const muscleById = (id) => D.muscles.filter((m) => m.id === id)[0] || null;
@@ -228,6 +270,7 @@
           state.local = false;
           save();
           showApp();
+          cloudLogRead();
         }
         if (/[?&](apiKey|oobCode)=/.test(location.search)) {
           history.replaceState(null, "", location.pathname + location.hash);
@@ -249,6 +292,7 @@
           state.local = false;
           save();
           showApp();
+          cloudLogRead();
         } else {
           if (state.local && state.profile) { showApp(); return; }
           if (state.profile && state.profile.uid) { showApp(); return; }
