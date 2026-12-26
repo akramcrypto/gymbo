@@ -4,7 +4,8 @@ import { GLTFLoader } from "../assets/vendor/esm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../assets/vendor/esm/libs/meshopt_decoder.module.js";
 
 const GROUPS = {
-  chest: [/pectoralis major/i, /pectoralis minor/i, /serratus anterior/i],
+  // غير كرشة العضلة: الكلافيكولار والـminor والسيراتوس كانو كيدخلو فالعنق والجنب
+  chest: [/sternocostal part of .*pectoralis major/i, /abdominal part of .*pectoralis major/i],
   back: [/latissimus dorsi/i, /trapezius/i, /rhomboid/i, /erector spinae/i, /teres major/i, /levator scapulae/i, /splenius/i, /infraspinatus/i],
   shoulders: [/deltoid/i, /supraspinatus/i, /teres minor/i, /subscapularis/i],
   biceps: [/biceps brachii/i, /brachialis/i, /coracobrachialis/i],
@@ -75,9 +76,9 @@ function frame() {
 /* حركة هادئة: دوران بطيء + تنفّس. ماشي تمرين مزيّف — هاد الموديل ما عندوش rig. */
 function breathe(t) {
   if (!root) return;
-  const k = Math.sin(t * 0.0011);
-  root.scale.setScalar(baseScale * (1 + k * 0.007));
-  root.position.y = k * 0.009;
+  const k = Math.sin(t * 0.00126);
+  root.scale.setScalar(baseScale * (1 + k * 0.011));
+  root.position.y = k * 0.006;
 }
 
 function loop(t) {
@@ -85,7 +86,7 @@ function loop(t) {
   const dt = lastFrame ? Math.min(64, t - lastFrame) : 16;
   lastFrame = t;
   if (root && visible) {
-    if (!dragging && t > resumeAt) spinY += dt * 0.00034;
+    if (!dragging && t > resumeAt) spinY += dt * 0.00012;
     breathe(t);
   }
   frame();
