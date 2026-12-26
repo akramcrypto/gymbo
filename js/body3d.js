@@ -26,6 +26,7 @@ const COL = {
 let renderer = null, scene = null, camera = null, root = null, canvasEl = null;
 let dragging = false, lastX = 0, lastY = 0, spinY = 0, tiltX = 0, dist = 3.1;
 let baseScale = 1, loopOn = false, lastFrame = 0, resumeAt = 0, visible = true;
+let hotParts = [], hotSide = 1, hotShown = true;
 let started = null, ready = false, current = null, failed = false;
 const parts = []; // {mesh, name, muscle:boolean, group}
 const timings = { load: 0, build: 0 };
@@ -87,6 +88,7 @@ function loop(t) {
   lastFrame = t;
   if (root && visible) {
     if (!dragging && t > resumeAt) spinY += dt * 0.00012;
+    updateHotVisibility();
     breathe(t);
   }
   frame();
@@ -127,6 +129,7 @@ function bindPointer() {
   c.addEventListener("pointermove", (e) => {
     if (!dragging) return;
     spinY += (e.clientX - lastX) * 0.012;
+    updateHotVisibility();
     tiltX = Math.max(-0.5, Math.min(0.5, tiltX + (e.clientY - lastY) * 0.006));
     lastX = e.clientX;
     lastY = e.clientY;
@@ -145,11 +148,32 @@ function bindPointer() {
 
 function paint(muscle) {
   current = muscle;
+  hotParts = [];
+  let zSum = 0;
   for (const p of parts) {
     const on = muscle && p.group === muscle;
     p.mesh.material = on ? p.hot : p.cold;
+    if (on) {
+      hotParts.push(p);
+      const c = p.mesh.geometry.boundingSphere ? p.mesh.geometry.boundingSphere.center : null;
+      if (c) zSum += c.z;
+    }
   }
+  // واش العضلة اللي مضوّية قدّام ولا من ورا: باش نطفيو الضو ملي كيدور الجسم
+  hotSide = zSum >= 0 ? 1 : -1;
+  hotShown = true;
+  updateHotVisibility();
   frame();
+}
+
+/* الضو كيبان غير ملي العضلة اللي مضوّية كتكون فجهة الكاميرا */
+function updateHotVisibility() {
+  if (!hotParts.length) return;
+  const facing = Math.cos(spinY) * hotSide;
+  const show = facing > 0.1;
+  if (show === hotShown) return;
+  hotShown = show;
+  for (const p of hotParts) p.mesh.material = show ? p.hot : p.cold;
 }
 
 function build(gltf) {
@@ -262,7 +286,7 @@ function debug() {
   const byGroup = {};
   for (const p of parts) byGroup[p.group] = (byGroup[p.group] || 0) + 1;
   const hot = parts.filter((p) => p.mesh.material === p.hot).length;
-  return { current: current, byGroup: byGroup, hotParts: hot, totalParts: parts.length, ready: ready, failed: failed };
+  return { current: current, byGroup: byGroup, hotParts: hot, hotSide: hotSide, hotShown: hotShown, spinY: spinY, totalParts: parts.length, ready: ready, failed: failed };
 }
 window.Body3D = { init: init, highlight: highlight, start: startLoop, stop: stopLoop, info: () => window.__ecorcheInfo || null, debug: debug };
 window.dispatchEvent(new Event("body3d-ready"));
