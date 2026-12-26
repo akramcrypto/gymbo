@@ -829,9 +829,13 @@
     ${footerNote()}`;
   }
 
+  const foodLabel = (t) => (t === "pre" ? "قبل الحصة" : t === "snack" ? "سناك" : "بعد الحصة");
   function recipeCard(r) {
+    const art = r.img
+      ? `<img src="${r.img}" alt="${esc(r.name)}" loading="lazy">`
+      : `<div class="recipe-art" aria-hidden="true"><span>${esc((r.name || "?").slice(0, 1))}</span></div>`;
     return `<button class="recipe" type="button" data-recipe="${r.id}">
-      <div class="recipe-img"><img src="${r.img}" alt="${esc(r.name)}" loading="lazy"><span class="tag ${r.type}">${r.type === "pre" ? "قبل الحصة" : "بعد الحصة"}</span></div>
+      <div class="recipe-img">${art}<span class="tag ${r.type}">${foodLabel(r.type)}</span></div>
       <div class="recipe-body">
         <h3>${esc(r.name)}</h3>
         <p>${esc(r.when)}</p>
@@ -840,17 +844,42 @@
     </button>`;
   }
 
+  function loadRecipes() {
+    if (CAT.recipes) return CAT.recipes;
+    CAT.recipes = fetch("data/recipes.json", { cache: "no-cache" })
+      .then((r) => r.json())
+      .then((list) => {
+        const have = new Set(D.recipes.map((r) => r.id));
+        list.forEach((r) => { if (!have.has(r.id)) D.recipes.push(r); });
+        const c = $("#food-count");
+        if (c) c.textContent = D.recipes.length + " وصفة بالماكروز ديالها";
+        const grid = $("#food-grid");
+        if (grid) {
+          const on = document.querySelector("[data-food].on");
+          const f = on ? on.getAttribute("data-food") : "all";
+          const items = f === "all" ? D.recipes : D.recipes.filter((r) => r.type === f);
+          grid.innerHTML = items.map(recipeCard).join("");
+          bindRecipes();
+        }
+        return D.recipes;
+      })
+      .catch(() => D.recipes);
+    return CAT.recipes;
+  }
+
   function viewFood() {
+    setTimeout(loadRecipes, 0);
     const pre = D.recipes.filter((r) => r.type === "pre");
     const post = D.recipes.filter((r) => r.type === "post");
     return `
     <div class="section-head" style="margin-top:6px">
-      <div><span class="eyebrow">الماكلة</span><h2>شنو تاكل قبل وبعد</h2><p>${D.recipes.length} وصفة بالماكروز ديالها</p></div>
+      <div><span class="eyebrow">الماكلة</span><h2>شنو تاكل قبل وبعد</h2><p id="food-count">${D.recipes.length} وصفة بالماكروز ديالها</p></div>
     </div>
     <div class="segmented" role="tablist">
       <button class="on" data-food="all" type="button">كلشي</button>
       <button data-food="pre" type="button">قبل الحصة</button>
       <button data-food="post" type="button">بعد الحصة</button>
+      <button data-food="snack" type="button">سناك</button>
     </div>
     <div class="grid" id="food-grid">
       ${pre.map(recipeCard).join("")}${post.map(recipeCard).join("")}
@@ -1234,12 +1263,13 @@
     const r = D.recipes.filter((x) => x.id === id)[0];
     if (!r) return;
     openSheet(r.name, `
-      <img src="${r.img}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-bottom:14px">
-      <div class="chips"><span class="pill green">${r.type === "pre" ? "قبل الحصة" : "بعد الحصة"}</span><span class="pill">${esc(r.when)}</span></div>
+      ${r.img ? `<img src="${r.img}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-bottom:14px">` : ""}
+      <div class="chips"><span class="pill green">${foodLabel(r.type)}</span><span class="pill">${esc(r.when)}</span></div>
       <div class="macros" style="border:0;padding:0;margin:6px 0 14px"><span><b class="num">${r.kcal}</b> kcal</span><span>بروتين <b class="num">${r.protein}g</b></span><span>كارب <b class="num">${r.carbs}g</b></span><span>دهون <b class="num">${r.fat}g</b></span></div>
       <div class="field"><label>المكونات</label><div class="ingredients">${r.ingredients.map((i) => `<span>${esc(i)}</span>`).join("")}</div></div>
       <div class="field"><label>كيفاش تحضّرها</label><ol class="steps">${r.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></div>
-      <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>${esc(r.tip)}</span></div>
+      ${r.tip ? `<div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>${esc(r.tip)}</span></div>` : ""}
+      ${r.est ? `<p class="est-note">الماكروز تقديرية حسب الكميات، ماشي نصيحة طبية.</p>` : ""}
     `);
   }
 
