@@ -373,3 +373,8 @@ img{display:block;max-width:100%}
 .recipe-art span{font-family:var(--font-ar);font-size:38px;font-weight:800;color:#fff;opacity:.92}
 .recipe-img .tag.snack{color:#e6dbff;border-color:rgba(125,57,235,.55)}
 .est-note{margin:10px 0 0;font-size:11px;color:var(--muted-2);line-height:1.75}
+
+/* credit under a recipe photo */
+.img-credit{margin:0 0 12px;font-size:10.5px;color:var(--muted-2);line-height:1.6}
+.img-credit a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.recipe-body p{overflow-wrap:anywhere;padding-inline:1px}

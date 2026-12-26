@@ -973,10 +973,21 @@
     </div>`;
   }
 
+  function paintRecipeCredits() {
+    const box = $("#recipe-credits");
+    if (!box) return;
+    const withPhoto = (D.recipes || []).filter((r) => r.img && r.credit);
+    if (!withPhoto.length) return;
+    const li = withPhoto.map((r) => `<li><b>${esc(r.name)}</b> — <a href="${esc(r.credit.page)}" target="_blank" rel="noopener">${esc(r.credit.author)}</a> · ${esc(r.credit.license)}</li>`).join("");
+    box.innerHTML = `<label>صور الوصفات (${withPhoto.length}) — Wikimedia Commons</label><ul class="credits-list">${li}</ul>`;
+  }
+
   function creditsSheet() {
+    setTimeout(paintRecipeCredits, 0);
     openSheet("المصادر والحقوق", `
       <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل رسمة ديال التمارين من مجموعة Everkinetic، نفس الخط ديال الرسم فكل التمارين. الرخصة CC BY-SA 4.0. بعض الرسومات من <a href="https://exerciseimages.com" target="_blank" rel="noopener" style="color:var(--violet-text)">exerciseimages.com</a> (مجانية مع ذكر المصدر والرابط). الجسم ثلاثي الأبعاد من مشروع ecorche (Charleeh) برخصة CC BY-SA 4.0، مبني على BodyParts3D و Z-Anatomy: <a href="https://github.com/Charleeh/ecorche" target="_blank" rel="noopener" style="color:var(--violet-text)">github.com/Charleeh/ecorche</a>. صور العضلات من Pexels، والموسيقى: Kevin MacLeod (incompetech.com) برخصة CC BY 4.0.</p>
       <div id="credits-box"><div class="ex-skel">كنحمّلو…</div></div>
+      <div class="field" id="recipe-credits"></div>
     `);
     fetch("data/credits.json", { cache: "no-cache" })
       .then((r) => r.json())
@@ -1275,7 +1286,8 @@
     const r = D.recipes.filter((x) => x.id === id)[0];
     if (!r) return;
     openSheet(r.name, `
-      ${r.img ? `<img src="${r.img}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-bottom:14px">` : ""}
+      ${r.img ? `<img src="${r.img}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-bottom:6px">` : ""}
+      ${r.credit ? `<p class="img-credit">صورة: <a href="${esc(r.credit.page)}" target="_blank" rel="noopener">${esc(r.credit.author)}</a> · ${esc(r.credit.license)} · Wikimedia Commons</p>` : ""}
       <div class="chips"><span class="pill green">${foodLabel(r.type)}</span><span class="pill">${esc(r.when)}</span></div>
       <div class="macros" style="border:0;padding:0;margin:6px 0 14px"><span><b class="num">${r.kcal}</b> kcal</span><span>بروتين <b class="num">${r.protein}g</b></span><span>كارب <b class="num">${r.carbs}g</b></span><span>دهون <b class="num">${r.fat}g</b></span></div>
       <div class="field"><label>المكونات</label><div class="ingredients">${r.ingredients.map((i) => `<span>${esc(i)}</span>`).join("")}</div></div>
