@@ -1,5 +1,4 @@
-/* قاعة — data */
-window.DATA = {
+{
   "muscles": [
     {
       "id": "chest",
@@ -95,6 +94,29 @@ window.DATA = {
         "license": "CC BY 2.0",
         "page": "https://commons.wikimedia.org/wiki/File:Avocado_toast_with_eggs_(28508171495).jpg"
       }
+    },
+    {
+      "id": "r3",
+      "type": "pre",
+      "name": "سموذي التمر والحليب",
+      "when": "قبل الحصة بساعة",
+      "kcal": 290,
+      "protein": 12,
+      "carbs": 45,
+      "fat": 6,
+      "ingredients": [
+        "3 حبات تمر",
+        "كاس حليب",
+        "ملعقة شوفان",
+        "موزة صغيرة",
+        "قرفة"
+      ],
+      "steps": [
+        "خلّط كلشي فالخلاط.",
+        "إلا كان خفيف بزاف، زيد شوفان.",
+        "شربو 45 دقيقة قبل الحصة."
+      ],
+      "tip": "سريع وساهل إلا كنت خارج الدار."
     },
     {
       "id": "r4",
@@ -348,4 +370,4 @@ window.DATA = {
     "جمع",
     "سبت"
   ]
-};
+}
