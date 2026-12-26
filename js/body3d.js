@@ -244,15 +244,39 @@ function fail() {
   window.dispatchEvent(new CustomEvent("body3d-failed"));
 }
 
+function killRenderer() {
+  try {
+    stopLoop();
+    if (renderer) {
+      renderer.dispose();
+      if (renderer.forceContextLoss) renderer.forceContextLoss();
+    }
+  } catch (e) { /* already gone */ }
+  renderer = null;
+}
+
 function init(canvas, muscle) {
   if (!canvas) return false;
+  // a new canvas means the old one left the page: release its WebGL context first,
+  // otherwise they pile up until the browser refuses to hand out another one
+  if (renderer && canvasEl !== canvas) killRenderer();
   canvasEl = canvas;
   current = muscle || null;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-  } catch (e) {
-    return false;
+  let made = false;
+  for (let attempt = 0; attempt < 2 && !made; attempt++) {
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+      made = true;
+    } catch (e) {
+      killRenderer();
+    }
   }
+  if (!made) return false;
+  canvas.addEventListener("webglcontextlost", (ev) => {
+    ev.preventDefault();
+    stopLoop();
+    window.dispatchEvent(new CustomEvent("body3d-lost"));
+  }, { once: true });
   renderer.setClearAlpha(0);
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
@@ -288,5 +312,5 @@ function debug() {
   const hot = parts.filter((p) => p.mesh.material === p.hot).length;
   return { current: current, byGroup: byGroup, hotParts: hot, hotSide: hotSide, hotShown: hotShown, spinY: spinY, totalParts: parts.length, ready: ready, failed: failed };
 }
-window.Body3D = { init: init, highlight: highlight, start: startLoop, stop: stopLoop, info: () => window.__ecorcheInfo || null, debug: debug };
+window.Body3D = { init: init, highlight: highlight, start: startLoop, stop: stopLoop, dispose: killRenderer, info: () => window.__ecorcheInfo || null, debug: debug };
 window.dispatchEvent(new Event("body3d-ready"));

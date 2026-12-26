@@ -1550,14 +1550,21 @@
       if (el.id === "body3d") el.remove();
       wrap.insertAdjacentHTML("beforeend",
         `<img class="canvas-photo" src="${mm.img || "assets/img/chest.jpg"}" alt="${esc(mm.ar || "")}">` +
-        '<div class="canvas-fail">الجسم 3D ما خدمش فهاد المتصفح · هادي صورة العضلة، والتمارين كلها كتخدم عادي</div>');
+        '<div class="canvas-fail">ما قدرناش نشعلو الجسم 3D دابا · هادي صورة العضلة، والتمارين كلها كتخدم عادي</div>');
     };
     const use = (B) => {
       const c = $("#body3d");
       if (!B || !c || c.dataset.init === "1") return;
       const ok = B.init(c, id);
       c.dataset.init = ok ? "1" : "0";
-      if (!ok) failNote(c);
+      if (!ok) { failNote(c); return; }
+      // a lost context or a load that never lands must end on the photo, never on a spinner
+      c.addEventListener("webglcontextlost", () => failNote(c), { once: true });
+      setTimeout(() => {
+        if (!c.parentElement) return;
+        const still = c.parentElement.querySelector(".canvas-load");
+        if (still) failNote(c);
+      }, 12000);
     };
     const runLegacy = () => {
       const c = $("#body3d");
