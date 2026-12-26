@@ -1104,6 +1104,82 @@
     return icons[i % icons.length];
   }
 
+  /* ---------------- plate calculator ---------------- */
+  const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
+  const BARS = [20, 15, 10];
+
+  function plateMath(target, bar) {
+    const perSide = (target - bar) / 2;
+    if (!isFinite(perSide) || perSide < 0) return { bad: "low" };
+    let need = perSide;
+    const used = [];
+    PLATES.forEach((p) => {
+      const n = Math.floor((need + 1e-9) / p);
+      if (n > 0) { used.push([p, n]); need -= n * p; }
+    });
+    const made = Math.round((bar + 2 * (perSide - need)) * 100) / 100;
+    const exact = Math.abs(need) < 1e-9;
+    const step = PLATES[PLATES.length - 1] * 2;
+    return { used: used, exact: exact, made: made, gap: Math.round((target - made) * 100) / 100, next: Math.round((made + step) * 100) / 100 };
+  }
+
+  function plateRow() {
+    const t = parseFloat(state.plate && state.plate.t);
+    const bar = BARS.indexOf(parseFloat(state.plate && state.plate.bar)) >= 0 ? parseFloat(state.plate.bar) : 20;
+    return `<div class="glass plate" id="plate-calc">
+      <div class="plate-head"><div><span class="eyebrow">حاسبة الپلاكات</span><h2>شحال من پلاكة فكل جيهة</h2></div></div>
+      <div class="plate-inputs">
+        <label class="plate-f"><span>الوزن المطلوب (كغ)</span><input id="plate-target" type="number" inputmode="decimal" min="0" step="0.5" value="${isFinite(t) ? t : ""}" placeholder="100"></label>
+        <div class="plate-bar"><span>البار</span>
+          <div class="segmented" role="group" aria-label="وزن البار">
+            ${BARS.map((b) => `<button type="button" data-bar="${b}" class="${b === bar ? "on" : ""}">${b}</button>`).join("")}
+          </div>
+        </div>
+      </div>
+      <div class="plate-out" id="plate-out" aria-live="polite"></div>
+      <p class="plate-note">الپلاكات المتوفرة: ${PLATES.map((p) => p + " كغ").join(" · ")} — بلا حد فالشحال، كل جيهة بحال صاحبتها.</p>
+    </div>`;
+  }
+
+  function paintPlates() {
+    const box = $("#plate-out");
+    if (!box) return;
+    const t = parseFloat(($("#plate-target") || {}).value);
+    const barEl = $("[data-bar].on");
+    const bar = barEl ? parseFloat(barEl.getAttribute("data-bar")) : 20;
+    state.plate = { t: isFinite(t) ? t : "", bar: bar };
+    save();
+    if (!isFinite(t) || t <= 0) {
+      box.innerHTML = '<p class="plate-hint">دخّل الوزن المطلوب وغادي نحسب ليك الپلاكات.</p>';
+      return;
+    }
+    const r = plateMath(t, bar);
+    if (r.bad === "low") {
+      box.innerHTML = '<p class="plate-warn">الوزن اللي دخلت (' + t + ' كغ) قل من البار (' + bar + ' كغ). زيد فالوزن ولا اختار بار أخف.</p>';
+      return;
+    }
+    const pills = r.used.length
+      ? r.used.map((u) => `<span class="plate-pill"><b class="num">${u[0]}</b> × ${u[1]}</span>`).join("")
+      : '<span class="plate-pill none">بلا پلاكات</span>';
+    box.innerHTML = `<div class="plate-side"><span class="plate-side-label">فكل جيهة</span><div class="plate-pills">${pills}</div></div>`
+      + `<p class="plate-total">المجموع: <b class="num">${bar}</b> + 2 × <b class="num">${Math.round(((t - bar) / 2 - (r.exact ? 0 : r.gap / 2)) * 100) / 100}</b> = <b class="num lime">${r.exact ? t : r.made}</b> كغ</p>`
+      + (r.exact
+        ? '<p class="plate-ok">الوزن كيتدار بالضبط.</p>'
+        : `<p class="plate-warn">${t} كغ ما كيتدارش بالضبط بهاد الپلاكات. أقرب وزن ممكن: <b class="num">${r.made}</b> كغ${r.made < t ? " (ناقص " + r.gap + " كغ)" : ""}، ولا <b class="num">${r.next}</b> كغ إلا زدتي پلاكة 1.25 فكل جيهة.</p>`);
+  }
+
+  function bindPlates() {
+    const box = $("#plate-calc");
+    if (!box) return;
+    const inp = $("#plate-target");
+    if (inp) inp.addEventListener("input", paintPlates);
+    $$("[data-bar]").forEach((b) => b.addEventListener("click", () => {
+      $$("[data-bar]").forEach((x) => x.classList.toggle("on", x === b));
+      paintPlates();
+    }));
+    paintPlates();
+  }
+
   function viewSchedule() {
     const today = new Date().getDay();
     const hasExample = state.sessions.some((s) => s.example);
@@ -1134,6 +1210,7 @@
           </div>`;
         }).join("");
     }).join("") : `<div class="empty"><b>ما عندك حتى حصة</b>زيد حصة، اختار النهار والوقت والعضلة، ونفكرك ملي يجي الوقت.</div>`}
+    ${plateRow()}
     <div class="glass" style="padding:16px;margin-top:18px">
       <div class="switch">
         <div><b>الإشعارات</b><span>${state.settings.notify ? "مفعّلة — غادي نفكرك فكل حصة" : "خلي التطبيق يفكرك بوقت الحصة والعضلة"}</span></div>
@@ -1413,6 +1490,7 @@
     const spClear = $("#sp-clear");
     if (spClear) spClear.addEventListener("click", () => { state.spotify = { url: "" }; save(); route(); toast("تحيد Spotify"); });
 
+    bindPlates();
     if ($("#player")) bindPlayer();
   }
 
