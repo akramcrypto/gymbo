@@ -296,8 +296,9 @@ function init(canvas, muscle) {
   window.addEventListener("resize", () => { setSize(); frame(); });
   bindPointer();
   frame();
-  loading(true);
-  if (ready) startLoop();
+  // the model is loaded once per page load: on a later visit it is already here,
+  // so the loading line must come off immediately instead of sitting over the body
+  if (ready) { loading(false); startLoop(); } else loading(true);
   if (!started) started = load();
   return true;
 }
