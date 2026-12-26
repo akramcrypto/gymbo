@@ -758,6 +758,8 @@
       if (c) {
         const wrap = c.parentElement;
         c.remove();
+        const hint = wrap && wrap.querySelector(".canvas-hint");
+        if (hint) hint.remove();
         if (wrap) wrap.insertAdjacentHTML("beforeend", '<div class="canvas-skip">الجسم ثلاثي الأبعاد مطفّي حيت الإنترنت ضعيف. التمارين كلها كتخدم عادي.</div>');
       }
       return;
