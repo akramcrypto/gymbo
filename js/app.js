@@ -92,6 +92,12 @@
     $("#auth").hidden = false;
     $("#shell").hidden = true;
   }
+  function authNote(msg) {
+    const el = $("#auth-note");
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = "#b79bff";
+  }
   function showApp() {
     $("#auth").hidden = true;
     $("#shell").hidden = false;
@@ -209,10 +215,28 @@
       fbFs = fsMod;
       try { fbDb = fsMod.getFirestore(app); } catch (e) { fbDb = null; }
       fbReady = true;
+      try { await authMod.setPersistence(fbAuth, authMod.browserLocalPersistence); } catch (e) { /* storage blocked */ }
       try {
-        await authMod.getRedirectResult(fbAuth);
+        const res = await authMod.getRedirectResult(fbAuth);
+        if (res && res.user) {
+          state.profile = {
+            uid: res.user.uid,
+            name: res.user.displayName || (res.user.email || "").split("@")[0],
+            email: res.user.email || "",
+            photo: res.user.photoURL || ""
+          };
+          state.local = false;
+          save();
+          showApp();
+        }
+        if (/[?&](apiKey|oobCode)=/.test(location.search)) {
+          history.replaceState(null, "", location.pathname + location.hash);
+        }
       } catch (e) {
-        if (e && e.code === "auth/unauthorized-domain") toast("هاد الدومين ماشي مصرح بيه فـFirebase.");
+        const code = (e && e.code) || "";
+        if (code === "auth/unauthorized-domain") authNote("هاد الدومين ماشي مصرح بيه فـFirebase Authentication. زيد akramcrypto.github.io فقائمة الدومينات.");
+        else if (code === "auth/network-request-failed") authNote("ما كاينش اتصال. عاود جرّب ملي يرجع الإنترنت.");
+        else if (code) authNote("ما كملش الدخول بحساب Google (" + code + "). جرّب مرة أخرى.");
       }
       authMod.onAuthStateChanged(fbAuth, (user) => {
         if (user) {
@@ -227,6 +251,7 @@
           showApp();
         } else {
           if (state.local && state.profile) { showApp(); return; }
+          if (state.profile && state.profile.uid) { showApp(); return; }
           state.profile = null;
           save();
           if (/[?&]demo=1/.test(location.search)) localSignIn();
@@ -256,19 +281,20 @@
     }
     const provider = new authMod.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    if (isMobile()) {
-      try { await authMod.signInWithRedirect(fbAuth, provider); return; }
-      catch (e) { }
-    }
     try {
       await authMod.signInWithPopup(fbAuth, provider);
+      return;
     } catch (e) {
-      const code = e && e.code;
-      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment" || code === "auth/cancelled-popup-request") {
-        try { await authMod.signInWithRedirect(fbAuth, provider); return; } catch (e2) {}
-      }
-      if (code === "auth/unauthorized-domain") { toast("هاد الدومين ماشي مصرح بيه فـFirebase."); return; }
+      const code = (e && e.code) || "";
       if (code === "auth/popup-closed-by-user") { toast("تسد البوب-أب قبل ما نكملو."); return; }
+      if (code === "auth/unauthorized-domain") {
+        authNote("هاد الدومين ماشي مصرح بيه فـFirebase Authentication. زيد akramcrypto.github.io فقائمة الدومينات.");
+        return;
+      }
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment" || code === "auth/cancelled-popup-request" || code === "auth/web-storage-unsupported") {
+        try { await authMod.signInWithRedirect(fbAuth, provider); return; }
+        catch (e2) { authNote("ما قدرناش نفتحو نافذة الدخول. جرّب من المتصفح، ماشي من التطبيق."); return; }
+      }
       toast("ما قدرناش ندخلو بحساب Google. عاود جرّب ولا كمّل محلياً.");
     }
   }
@@ -1313,15 +1339,23 @@
     }
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__deferredPrompt = e; });
 
+    const redirectReturn = /[?&](apiKey|oobCode|authType)=/.test(location.search);
     if (state.profile) showApp();
-    else showAuth();
+    else if (redirectReturn) {
+      showAuth();
+      authNote("كنكملو الدخول بحساب Google…");
+      const gb = $("#btn-google");
+      if (gb) { gb.style.opacity = ".55"; gb.disabled = true; }
+    } else showAuth();
 
     const withTimeout = (pr, ms) => Promise.race([pr, new Promise((res) => setTimeout(() => res("timeout"), ms))]);
-    withTimeout(initFirebase(), 7000).then((ok) => {
+    withTimeout(initFirebase(), 12000).then((ok) => {
       if (ok === false || ok === "timeout") {
-        $("#auth-note").textContent = "Google ما قدرناش نحمّلوه دابا. كمّل بلا حساب — كلشي كيتسجل فهاد التيليفون.";
+        authNote("Google ما قدرناش نحمّلوه دابا. كمّل بلا حساب — كلشي كيتسجل فهاد التيليفون.");
         $("#btn-google").style.opacity = ".55";
       }
+      const gb = $("#btn-google");
+      if (gb) { gb.disabled = false; gb.style.opacity = ""; }
       if (!state.profile && /[?&]demo=1/.test(location.search)) localSignIn();
       else if (state.profile) showApp();
     });
