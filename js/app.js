@@ -20,6 +20,7 @@
     settings: { notify: false },
     fired: {},
     player: { track: 0, time: 0, shuffle: false, repeat: false },
+    logs: {},
     device: "dev-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4),
     spotify: { url: "" }
   });
@@ -518,6 +519,124 @@
     ${footerNote()}`;
   }
 
+  /* ---------------- workout log ---------------- */
+  const pad2 = (n) => String(n).padStart(2, "0");
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  const dayLabel = (k) => k.slice(8, 10) + "/" + k.slice(5, 7);
+  function logMap(id) {
+    state.logs = state.logs || {};
+    return (state.logs[id] = state.logs[id] || {});
+  }
+  function prevEntry(id) {
+    const m = logMap(id);
+    const k = todayKey();
+    const keys = Object.keys(m).filter((x) => x < k).sort();
+    if (!keys.length) return null;
+    const last = keys[keys.length - 1];
+    return { date: last, sets: (m[last] && m[last].sets) || [] };
+  }
+  function entryFor(id) {
+    const m = logMap(id);
+    const k = todayKey();
+    if (!m[k]) {
+      const prev = prevEntry(id);
+      const n = prev && prev.sets.length ? prev.sets.length : 3;
+      m[k] = {
+        sets: Array.from({ length: n }, (_, i) => ({
+          w: prev && prev.sets[i] ? String(prev.sets[i].w || "") : "",
+          r: prev && prev.sets[i] ? String(prev.sets[i].r || "") : "",
+          done: false
+        })),
+        t: Date.now()
+      };
+    }
+    return m[k];
+  }
+  const setVol = (s) => (parseFloat(s.w) || 0) * (parseFloat(s.r) || 0);
+  const entryVol = (sets) => (sets || []).reduce((a, s) => a + setVol(s), 0);
+  function logDelta(id) {
+    const today = entryFor(id);
+    const prev = prevEntry(id);
+    const now = entryVol(today.sets);
+    if (!now) return "";
+    if (!prev || !entryVol(prev.sets)) return "أول مرة مسجلة";
+    const before = entryVol(prev.sets);
+    const pct = Math.round(((now - before) / before) * 100);
+    if (pct === 0) return "نفس المستوى";
+    return (pct > 0 ? "↑ +" : "↓ ") + pct + "% على آخر مرة";
+  }
+  function logLastText(id) {
+    const prev = prevEntry(id);
+    if (!prev || !prev.sets.length) return "أول مرة";
+    const done = prev.sets.filter((s) => s.w || s.r);
+    const head = done.slice(0, 3).map((s) => (s.w || "—") + "×" + (s.r || "—")).join(" · ");
+    return "آخر مرة " + dayLabel(prev.date) + ": " + head + (done.length > 3 ? " +" + (done.length - 3) : "");
+  }
+  function paintLog(card, id) {
+    const entry = entryFor(id);
+    const rows = entry.sets.map((s, i) => `<div class="set-row">
+        <span class="set-n">${i + 1}</span>
+        <label class="set-f"><span>كغ</span><input type="number" inputmode="decimal" min="0" step="0.5" value="${esc(s.w)}" data-w data-i="${i}" aria-label="الوزن ديال المجموعة ${i + 1}"></label>
+        <label class="set-f"><span>تكرار</span><input type="number" inputmode="numeric" min="0" step="1" value="${esc(s.r)}" data-r data-i="${i}" aria-label="التكرارات ديال المجموعة ${i + 1}"></label>
+        <button class="set-done ${s.done ? "on" : ""}" type="button" data-done data-i="${i}" aria-pressed="${s.done ? "true" : "false"}" aria-label="سجّل المجموعة ${i + 1} كاملة">✓</button>
+      </div>`).join("");
+    const box = card.querySelector("[data-sets]");
+    if (box) box.innerHTML = rows;
+    const lastEl = card.querySelector("[data-last]");
+    if (lastEl) lastEl.textContent = logLastText(id);
+    const dEl = card.querySelector("[data-delta]");
+    if (dEl) dEl.textContent = logDelta(id);
+  }
+  function bindLogs() {
+    const list = $("#ex-list");
+    if (!list || list.dataset.logBound) return;
+    list.dataset.logBound = "1";
+    list.addEventListener("input", (e) => {
+      const inp = e.target.closest("[data-w],[data-r]");
+      if (!inp) return;
+      const card = inp.closest(".log");
+      if (!card) return;
+      const id = card.getAttribute("data-log");
+      const i = parseInt(inp.getAttribute("data-i"), 10) || 0;
+      const entry = entryFor(id);
+      if (!entry.sets[i]) return;
+      if (inp.hasAttribute("data-w")) entry.sets[i].w = inp.value;
+      else entry.sets[i].r = inp.value;
+      entry.t = Date.now();
+      save();
+      const dEl = card.querySelector("[data-delta]");
+      if (dEl) dEl.textContent = logDelta(id);
+    });
+    list.addEventListener("click", (e) => {
+      const add = e.target.closest("[data-add-set]");
+      if (add) {
+        const card = add.closest(".log");
+        const id = card.getAttribute("data-log");
+        const entry = entryFor(id);
+        entry.sets.push({ w: "", r: "", done: false });
+        entry.t = Date.now();
+        save();
+        paintLog(card, id);
+        return;
+      }
+      const done = e.target.closest("[data-done]");
+      if (done) {
+        const card = done.closest(".log");
+        const id = card.getAttribute("data-log");
+        const i = parseInt(done.getAttribute("data-i"), 10) || 0;
+        const entry = entryFor(id);
+        if (!entry.sets[i]) return;
+        entry.sets[i].done = !entry.sets[i].done;
+        entry.t = Date.now();
+        save();
+        paintLog(card, id);
+      }
+    });
+  }
+
   function exCard(x, d, i) {
     const id = x[0], ar = x[1], en = x[2], eq = x[4], img = x[5];
     const steps = (d && d[0]) || [];
@@ -537,6 +656,11 @@
           ${eq ? `<div class="chips"><span class="pill green">${esc(eq)}</span></div>` : ""}
           <ol class="steps">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
           ${tip ? `<div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>${esc(tip)}</span></div>` : ""}
+          <div class="log" data-log="${id}">
+            <div class="log-top"><b>سجّل هاذ التمرين</b><span class="log-last" data-last>—</span></div>
+            <div data-sets></div>
+            <div class="log-actions"><button class="btn btn-ghost btn-sm" type="button" data-add-set>+ مجموعة</button><span class="log-delta" data-delta></span></div>
+          </div>
         </div>
       </div>
     </article>`;
@@ -573,6 +697,8 @@
         }
       });
     });
+    $$("#ex-list .log").forEach((card) => paintLog(card, card.getAttribute("data-log")));
+    bindLogs();
   }
 
   function iconFor(i) {
