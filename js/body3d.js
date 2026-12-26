@@ -156,7 +156,8 @@ function load() {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const t0 = performance.now();
-  loader.load("assets/model/ecorche-muscles.meshopt.glb", (gltf) => {
+  const bust = /[?&]slow3d=1/.test(location.search) ? "?cb=" + Date.now() : "";
+  loader.load("assets/model/ecorche-muscles.meshopt.glb" + bust, (gltf) => {
     timings.load = Math.round(performance.now() - t0);
     try {
       build(gltf);

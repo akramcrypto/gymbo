@@ -623,7 +623,7 @@
         ${D.tracks.map((tr, i) => `<button class="track ${i === state.player.track ? "on" : ""}" data-track="${i}" type="button">
           <span class="n num">${i + 1}</span>
           <span class="t"><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></span>
-          <span class="d">♫</span>
+          <span class="d">${tr.bpm ? tr.bpm + " BPM" : "♫"}</span>
         </button>`).join("")}
       </div>
       <audio id="audio" preload="metadata" src="${t.file}"></audio>
@@ -634,7 +634,7 @@
 
   function footerNote() {
     return `<div class="footer-note">
-      رسومات التمارين من Everkinetic (Greg Priday) برخصة CC BY-SA 4.0. صور العضلات من Pexels. الموسيقى برخصة حرة (CC).<br>
+      رسومات التمارين من Everkinetic (Greg Priday) برخصة CC BY-SA 4.0. صور العضلات من Pexels. الموسيقى: Kevin MacLeod (incompetech.com) برخصة CC BY 4.0.<br>
       <button class="credits-link" id="open-credits" type="button">المصادر والحقوق</button><br>
       المعلومات هنا إرشادية وماشي نصيحة طبية. إلا كان عندك إصابة، سول شي مدرب ولا طبيب.
     </div>`;
@@ -642,7 +642,7 @@
 
   function creditsSheet() {
     openSheet("المصادر والحقوق", `
-      <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل رسمة ديال التمارين من مجموعة Everkinetic، نفس الخط ديال الرسم فكل التمارين. الرخصة CC BY-SA 4.0. الجسم ثلاثي الأبعاد من مشروع ecorche (Charleeh) برخصة CC BY-SA 4.0، مبني على BodyParts3D و Z-Anatomy: <a href="https://github.com/Charleeh/ecorche" target="_blank" rel="noopener" style="color:var(--green)">github.com/Charleeh/ecorche</a>. صور العضلات من Pexels، والموسيقى برخصة حرة.</p>
+      <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل رسمة ديال التمارين من مجموعة Everkinetic، نفس الخط ديال الرسم فكل التمارين. الرخصة CC BY-SA 4.0. الجسم ثلاثي الأبعاد من مشروع ecorche (Charleeh) برخصة CC BY-SA 4.0، مبني على BodyParts3D و Z-Anatomy: <a href="https://github.com/Charleeh/ecorche" target="_blank" rel="noopener" style="color:var(--green)">github.com/Charleeh/ecorche</a>. صور العضلات من Pexels، والموسيقى: Kevin MacLeod (incompetech.com) برخصة CC BY 4.0.</p>
       <div id="credits-box"><div class="ex-skel">كنحمّلو…</div></div>
     `);
     fetch("data/credits.json", { cache: "no-cache" })
@@ -752,7 +752,7 @@
       return;
     }
     const conn = navigator.connection || {};
-    const lightNet = conn.saveData === true || /(^|-)2g$/.test(conn.effectiveType || "");
+    const lightNet = conn.saveData === true || /(^|-)2g$/.test(conn.effectiveType || "") || /[?&]slownet=1/.test(location.search);
     if (lightNet) {
       const c = $("#body3d");
       if (c) {

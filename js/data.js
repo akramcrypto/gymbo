@@ -335,34 +335,53 @@ window.DATA = {
   ],
   "tracks": [
     {
-      "title": "Deep Haze",
+      "title": "Volatile Reaction",
       "artist": "Kevin MacLeod",
-      "file": "assets/audio/deep_haze.mp3",
-      "img": "assets/img/alt1.jpg"
+      "file": "assets/audio/volatile_reaction.mp3",
+      "img": "assets/img/alt1.jpg",
+      "bpm": 152
     },
     {
-      "title": "Electro Cabello",
+      "title": "Exhilarate",
       "artist": "Kevin MacLeod",
-      "file": "assets/audio/electro_cabello.mp3",
-      "img": "assets/img/dumbbells.jpg"
-    },
-    {
-      "title": "Take the Lead",
-      "artist": "Kevin MacLeod",
-      "file": "assets/audio/take_the_lead.mp3",
-      "img": "assets/img/alt2.jpg"
-    },
-    {
-      "title": "Voltaic",
-      "artist": "Kevin MacLeod",
-      "file": "assets/audio/voltaic.mp3",
-      "img": "assets/img/hero.jpg"
+      "file": "assets/audio/exhilarate.mp3",
+      "img": "assets/img/alt2.jpg",
+      "bpm": 172
     },
     {
       "title": "Rocket Power",
       "artist": "Kevin MacLeod",
       "file": "assets/audio/rocket_power.mp3",
-      "img": "assets/img/cardio.jpg"
+      "img": "assets/img/dumbbells.jpg",
+      "bpm": 107
+    },
+    {
+      "title": "Electro Cabello",
+      "artist": "Kevin MacLeod",
+      "file": "assets/audio/electro_cabello.mp3",
+      "img": "assets/img/alt1.jpg",
+      "bpm": 118
+    },
+    {
+      "title": "Faster Does It",
+      "artist": "Kevin MacLeod",
+      "file": "assets/audio/faster_does_it.mp3",
+      "img": "assets/img/alt2.jpg",
+      "bpm": 136
+    },
+    {
+      "title": "Hot Pursuit",
+      "artist": "Kevin MacLeod",
+      "file": "assets/audio/hot_pursuit.mp3",
+      "img": "assets/img/dumbbells.jpg",
+      "bpm": 123
+    },
+    {
+      "title": "Killers",
+      "artist": "Kevin MacLeod",
+      "file": "assets/audio/killers.mp3",
+      "img": "assets/img/alt1.jpg",
+      "bpm": 140
     }
   ],
   "days": [
