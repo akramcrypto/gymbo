@@ -1,0 +1,23 @@
+  function spotifyEmbed(u) {
+    if (!/^https:\/\/open\.spotify\.com\/(playlist|track|album|artist|episode|show)\/[A-Za-z0-9]+/.test(u)) return "";
+    return u.split("?")[0].replace("open.spotify.com/", "open.spotify.com/embed/");
+  }
+
+  function spotifyBlock() {
+    const u = (state.spotify && state.spotify.url) || "";
+    const embed = spotifyEmbed(u);
+    return `<section class="spotify glass">
+      <div class="section-head" style="margin:0 0 10px"><div><span class="eyebrow">Spotify</span><h2>الموسيقى ديالك</h2><p>حط لينك ديال playlist ولا track من Spotify وكيتشغل هنا، بحسابك.</p></div></div>
+      <div class="sp-row">
+        <input id="sp-url" class="sp-input" type="url" inputmode="url" dir="ltr" placeholder="https://open.spotify.com/playlist/..." value="${esc(u)}">
+        <button id="sp-save" class="btn btn-primary btn-sm" type="button">شغّل</button>
+      </div>
+      ${embed ? `<div class="sp-frame"><iframe src="${esc(embed)}" width="100%" height="352" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify"></iframe></div>` : ""}
+      <div class="sp-links">
+        <a class="btn btn-ghost btn-sm" href="https://open.spotify.com/search/high%20energy%20workout" target="_blank" rel="noopener">قلّب على playlists ديال الجيم</a>
+        ${u ? `<button id="sp-clear" class="btn btn-ghost btn-sm" type="button">حيّد</button>` : ""}
+      </div>
+      <p class="sp-note">الصوت كيجي من Spotify، ماشي من الموقع. إلا ما كنتيش داخل بحسابك، Spotify كيعطيك 30 ثانية من كل موسيقى.</p>
+    </section>`;
+  }
+

@@ -19,7 +19,8 @@
     ],
     settings: { notify: false },
     fired: {},
-    player: { track: 0, time: 0, shuffle: false, repeat: false }
+    player: { track: 0, time: 0, shuffle: false, repeat: false },
+    spotify: { url: "" }
   });
 
   let state = load();
@@ -31,7 +32,8 @@
       const base = seed();
       return Object.assign(base, s, {
         settings: Object.assign(base.settings, s.settings || {}),
-        player: Object.assign(base.player, s.player || {})
+        player: Object.assign(base.player, s.player || {}),
+        spotify: Object.assign(base.spotify, s.spotify || {})
       });
     } catch (e) {
       return seed();
@@ -567,6 +569,29 @@
     ${footerNote()}`;
   }
 
+  function spotifyEmbed(u) {
+    if (!/^https:\/\/open\.spotify\.com\/(playlist|track|album|artist|episode|show)\/[A-Za-z0-9]+/.test(u)) return "";
+    return u.split("?")[0].replace("open.spotify.com/", "open.spotify.com/embed/");
+  }
+
+  function spotifyBlock() {
+    const u = (state.spotify && state.spotify.url) || "";
+    const embed = spotifyEmbed(u);
+    return `<section class="spotify glass">
+      <div class="section-head" style="margin:0 0 10px"><div><span class="eyebrow">Spotify</span><h2>الموسيقى ديالك</h2><p>حط لينك ديال playlist ولا track من Spotify وكيتشغل هنا، بحسابك.</p></div></div>
+      <div class="sp-row">
+        <input id="sp-url" class="sp-input" type="url" inputmode="url" dir="ltr" placeholder="https://open.spotify.com/playlist/..." value="${esc(u)}">
+        <button id="sp-save" class="btn btn-primary btn-sm" type="button">شغّل</button>
+      </div>
+      ${embed ? `<div class="sp-frame"><iframe src="${esc(embed)}" width="100%" height="352" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify"></iframe></div>` : ""}
+      <div class="sp-links">
+        <a class="btn btn-ghost btn-sm" href="https://open.spotify.com/search/high%20energy%20workout" target="_blank" rel="noopener">قلّب على playlists ديال الجيم</a>
+        ${u ? `<button id="sp-clear" class="btn btn-ghost btn-sm" type="button">حيّد</button>` : ""}
+      </div>
+      <p class="sp-note">الصوت كيجي من Spotify، ماشي من الموقع. إلا ما كنتيش داخل بحسابك، Spotify كيعطيك 30 ثانية من كل موسيقى.</p>
+    </section>`;
+  }
+
   function viewMusic() {
     const t = D.tracks[state.player.track] || D.tracks[0];
     return `
@@ -603,6 +628,7 @@
       </div>
       <audio id="audio" preload="metadata" src="${t.file}"></audio>
     </section>
+    ${spotifyBlock()}
     ${footerNote()}`;
   }
 
@@ -690,6 +716,17 @@
     bindPhotos();
     const cl = $("#open-credits");
     if (cl) cl.addEventListener("click", creditsSheet);
+
+    const spSave = $("#sp-save");
+    if (spSave) spSave.addEventListener("click", () => {
+      const v = ($("#sp-url").value || "").trim();
+      if (v && !spotifyEmbed(v)) { toast("هادشي ماشي لينك ديال Spotify"); return; }
+      state.spotify = { url: v };
+      save(); route();
+      toast(v ? "تشغل Spotify" : "تحيد Spotify");
+    });
+    const spClear = $("#sp-clear");
+    if (spClear) spClear.addEventListener("click", () => { state.spotify = { url: "" }; save(); route(); toast("تحيد Spotify"); });
 
     if ($("#player")) bindPlayer();
   }
