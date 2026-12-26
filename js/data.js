@@ -1,4 +1,4 @@
-/* قاعة — data */
+/* gymbo — data */
 window.DATA = {
   "muscles": [
     {

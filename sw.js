@@ -1,5 +1,5 @@
-/* قاعة — service worker */
-const CACHE = "qa3a-v53";
+/* gymbo — service worker */
+const CACHE = "gymbo-v1";
 const CORE = [
   "./", "index.html", "css/style.css", "js/data.js", "js/app.js", "js/body3d.js", "js/body3d-legacy.js", "assets/model/structures.json",
   "js/firebase-config.js", "assets/vendor/three.min.js", "assets/fonts/fonts.css",
@@ -35,13 +35,13 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "قاعة", {
+  e.waitUntil(self.registration.showNotification(d.title || "gymbo", {
     body: d.body || "عندك حصة دابا.",
     icon: "assets/img/icon-192.png",
     badge: "assets/img/icon-192.png",
     dir: "rtl",
     lang: "ar",
-    tag: d.tag || "qa3a-session",
+    tag: d.tag || "gymbo-session",
     renotify: true,
     data: { url: d.url || "./#schedule" }
   }));

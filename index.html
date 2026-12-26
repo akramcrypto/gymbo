@@ -4,13 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="description" content="قاعة — رفيقك فالجيم: العضلات، الماكينات، التقنيات، الماكلة، والموسيقى، وكل حصة كتفكرك بوحدها.">
-<title>قاعة — رفيقك فالجيم</title>
+<meta name="description" content="gymbo — رفيقك فالجيم: العضلات، الماكينات، التقنيات، الماكلة، والموسيقى، وكل حصة كتفكرك بوحدها.">
+<meta name="apple-mobile-web-app-title" content="gymbo">
+<meta name="application-name" content="gymbo">
+<meta property="og:type" content="website">
+<meta property="og:title" content="gymbo — رفيقك فالجيم">
+<meta property="og:description" content="العضلات، الماكينات، التقنيات، الماكلة، الموسيقى، وتنبيه الحصص.">
+<meta property="og:image" content="assets/img/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="gymbo">
+<meta name="twitter:image" content="assets/img/icon-512.png">
+<title>gymbo — رفيقك فالجيم</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/img/icon-192.png">
+<link rel="icon" href="assets/img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/img/icon-16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="assets/img/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=22">
+<link rel="stylesheet" href="css/style.css?v=23">
 </head>
 <body>
 <div class="ambient" aria-hidden="true">
@@ -24,9 +35,9 @@
 <section id="auth" class="auth" hidden>
   <div class="auth-card glass">
     <div class="auth-logo" aria-hidden="true">
-      <svg viewBox="0 0 48 48" fill="none"><g stroke="#7d39eb" stroke-width="3" stroke-linecap="round"><path d="M8 24h6M34 24h6M14 14v20M34 14v20M18 20v8M30 20v8"/></g><path d="M18 24h12" stroke="#c6ff33" stroke-width="3" stroke-linecap="round"/></svg>
+      <img src="assets/img/icon-192.png" alt="" width="64" height="64">
     </div>
-    <h1 class="auth-title">قاعة</h1>
+    <h1 class="auth-title">gymbo</h1>
     <p class="auth-sub">حصصك، العضلات، الماكينات، والماكلة — كلشي فبلاصة وحدة.</p>
     <button id="btn-google" class="btn btn-google" type="button">
       <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2.5 24 .5 14.6.5 6.5 5.9 2.6 13.8l7.8 6.1C12.3 13.9 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.2z"/><path fill="#FBBC05" d="M10.4 28.1a14.6 14.6 0 0 1 0-9.2l-7.8-6.1a24 24 0 0 0 0 21.4l7.8-6.1z"/><path fill="#34A853" d="M24 47.5c6.2 0 11.4-2 15.2-5.6l-7.6-5.9c-2 1.4-4.7 2.4-7.6 2.4-6.4 0-11.7-4.4-13.6-10.4l-7.8 6.1C6.5 42.1 14.6 47.5 24 47.5z"/></svg>
@@ -40,9 +51,9 @@
 <!-- ===== App ===== -->
 <div id="shell" class="shell" hidden>
   <header class="topbar glass">
-    <a class="brand" href="#home" aria-label="قاعة">
-      <svg viewBox="0 0 48 48" width="26" height="26" fill="none" aria-hidden="true"><g stroke="#7d39eb" stroke-width="3.4" stroke-linecap="round"><path d="M8 24h6M34 24h6M14 14v20M34 14v20M18 20v8M30 20v8"/></g><path d="M18 24h12" stroke="#c6ff33" stroke-width="3.4" stroke-linecap="round"/></svg>
-      <span>قاعة</span>
+    <a class="brand" href="#home" aria-label="gymbo">
+      <img class="brand-mark" src="assets/img/icon-64.png" alt="" width="26" height="26" aria-hidden="true">
+      <span class="brand-word">gymbo</span>
     </a>
     <div class="top-actions">
       <button id="btn-bell" class="icon-btn" type="button" aria-label="الإشعارات" title="الإشعارات">
@@ -98,6 +109,6 @@
 <script src="js/firebase-config.js" defer></script>
 <script src="js/push-config.js?v=1" defer></script>
 <script type="module" src="js/body3d.js?v=15"></script>
-<script src="js/app.js?v=36" defer></script>
+<script src="js/app.js?v=37" defer></script>
 </body>
 </html>

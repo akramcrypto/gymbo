@@ -1,4 +1,4 @@
-/* قاعة — écorché 3D (three r160 ESM + meshopt) */
+/* gymbo — écorché 3D (three r160 ESM + meshopt) */
 import * as THREE from "three";
 import { GLTFLoader } from "../assets/vendor/esm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../assets/vendor/esm/libs/meshopt_decoder.module.js";

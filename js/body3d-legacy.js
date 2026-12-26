@@ -1,4 +1,4 @@
-/* قاعة — 3D body figure (three.js) */
+/* gymbo — 3D body figure (three.js) */
 (function () {
   const GROUPS = {
     chest:     ["chestL", "chestR"],

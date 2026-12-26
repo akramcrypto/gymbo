@@ -1,4 +1,4 @@
-/* قاعة — app */
+/* gymbo — app */
 (function () {
   "use strict";
 
@@ -476,7 +476,7 @@
     <section class="hero">
       <video class="hero-vid" src="assets/video/hero.mp4" autoplay muted loop playsinline poster="assets/img/hero.jpg"></video>
       <div class="hero-inner">
-        <span class="eyebrow">قاعة · QA3A</span>
+        <span class="eyebrow">gymbo</span>
         <h1>${esc(greeting())} <em>${esc(firstName)}</em></h1>
         <p>${todayCount ? "عندك حصة اليوم. العضلة، الماكينات، والتقنية كلشي هنا." : "ما عندكش حصة اليوم. شوف الجدول ولا اختار عضلة وبدا."}</p>
         <div class="hero-actions">
@@ -1433,7 +1433,7 @@
     const tg = $("#toggle-notify");
     if (tg) tg.addEventListener("click", async () => {
       if (state.settings.notify) { state.settings.notify = false; save(); route(); toast("الإشعارات مطفية"); }
-      else { const ok = await enableNotifications(); route(); if (ok) setTimeout(() => showNotification("قاعة", "هاكا غادي يبان الإشعار ديال الحصة."), 900); }
+      else { const ok = await enableNotifications(); route(); if (ok) setTimeout(() => showNotification("gymbo", "هاكا غادي يبان الإشعار ديال الحصة."), 900); }
     });
     const tp = $("#toggle-push");
     if (tp) tp.addEventListener("click", async () => {
@@ -1635,7 +1635,7 @@
           navigator.mediaSession.metadata = new MediaMetadata({
             title: tr.title,
             artist: tr.artist,
-            album: "قاعة",
+            album: "gymbo",
             artwork: [{ src: tr.img, sizes: "512x512", type: "image/jpeg" }]
           });
         } catch (e) { /* older browsers */ }
@@ -1783,7 +1783,7 @@
       return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + "T" + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + "00Z";
     };
     const dayCode = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
-    let ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//QA3A//Gym//AR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:قاعة — الحصص"];
+    let ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//gymbo//Gym//AR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:gymbo — الحصص"];
     state.sessions.forEach((s) => {
       const mu = muscleById(s.muscle);
       const [h, m] = s.time.split(":").map(Number);
@@ -1793,12 +1793,12 @@
       const end = new Date(start.getTime() + 75 * 60000);
       const f = (d) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "T" + pad(d.getHours()) + pad(d.getMinutes()) + "00";
       ics.push("BEGIN:VEVENT");
-      ics.push("UID:qa3a-" + s.id + "@qa3a");
+      ics.push("UID:gymbo-" + s.id + "@gymbo");
       ics.push("DTSTAMP:" + stamp());
       ics.push("DTSTART:" + f(start));
       ics.push("DTEND:" + f(end));
       ics.push("RRULE:FREQ=WEEKLY;BYDAY=" + dayCode[s.day]);
-      ics.push("SUMMARY:قاعة — " + (mu ? mu.ar : "حصة"));
+      ics.push("SUMMARY:gymbo — " + (mu ? mu.ar : "حصة"));
       ics.push("DESCRIPTION:" + (mu ? mu.fr + " · " + (CAT.counts[mu.id] || 0) + " تمرين" : "حصة"));
       ics.push("BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:بقات 30 دقيقة على الحصة", "END:VALARM");
       ics.push("END:VEVENT");
@@ -1808,7 +1808,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "qa3a-sessions.ics";
+    a.download = "gymbo-sessions.ics";
     document.body.appendChild(a);
     a.click();
     a.remove();
