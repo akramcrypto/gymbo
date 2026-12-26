@@ -20,6 +20,7 @@
     settings: { notify: false },
     fired: {},
     player: { track: 0, time: 0, shuffle: false, repeat: false },
+    device: "dev-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4),
     spotify: { url: "" }
   });
 
@@ -41,6 +42,7 @@
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked */ }
+    if (state.settings && state.settings.push) setTimeout(syncPush, 400);
   }
 
   const muscleById = (id) => D.muscles.filter((m) => m.id === id)[0] || null;
@@ -80,6 +82,9 @@
   /* ---------------- auth ---------------- */
   let fbAuth = null;
   let fbReady = false;
+  let fbDb = null;
+  let fbFs = null;
+  let pushSub = null;
   const fbConfigured = () => !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey);
 
   function showAuth() {
@@ -108,15 +113,92 @@
     }
   }
 
+  /* ---------------- web push (reminders with the app closed) ---------------- */
+  function urlB64ToU8(base64) {
+    const pad = "=".repeat((4 - (base64.length % 4)) % 4);
+    const raw = atob((base64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  async function savePushDoc(sub) {
+    if (!fbDb || !fbFs) return false;
+    const j = sub.toJSON();
+    await fbFs.setDoc(fbFs.doc(fbDb, "push_subs", state.device), {
+      endpoint: j.endpoint,
+      keys: j.keys,
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Casablanca",
+      sessions: state.sessions.map((x) => ({ day: x.day, time: x.time, muscle: x.muscle })),
+      uid: (state.profile && state.profile.uid) || "",
+      updatedAt: Date.now()
+    }, { merge: true });
+    return true;
+  }
+
+  async function enablePush() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      toast("هاد المتصفح ما كيدعمش التذكيرات فاش التطبيق مسدود.");
+      return false;
+    }
+    if (!fbDb) {
+      toast("خاصك تدخل بحساب Google باش نقدرو نصيفطو التذكير.");
+      return false;
+    }
+    if (!window.VAPID_PUBLIC_KEY) {
+      toast("التذكيرات ماشي مضبوطين فهاد النسخة.");
+      return false;
+    }
+    let perm = Notification.permission;
+    if (perm !== "granted") perm = await Notification.requestPermission();
+    if (perm !== "granted") {
+      toast("ما عطيتيش الإذن ديال الإشعارات.");
+      return false;
+    }
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlB64ToU8(window.VAPID_PUBLIC_KEY)
+        });
+      }
+      pushSub = sub;
+      const ok = await savePushDoc(sub);
+      if (!ok) { toast("ما قدرناش نسجلو التذكير."); return false; }
+      state.settings.push = true;
+      save();
+      toast("التذكيرات متفعلة — غادي توصلك حتى إلا كان التطبيق مسدود.");
+      route();
+      return true;
+    } catch (e) {
+      toast("ما قدرناش نفعلو التذكيرات: " + (e && e.message ? e.message : "خطأ"));
+      return false;
+    }
+  }
+
+  async function syncPush() {
+    if (!state.settings.push || !fbDb) return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) { pushSub = sub; await savePushDoc(sub); }
+    } catch (e) { /* silent: the schedule still works locally */ }
+  }
+
   async function initFirebase() {
     if (!fbConfigured()) return false;
     try {
-      const [{ initializeApp }, authMod] = await Promise.all([
+      const [{ initializeApp }, authMod, fsMod] = await Promise.all([
         import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
-        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
       ]);
       const app = initializeApp(window.FIREBASE_CONFIG);
       fbAuth = authMod.getAuth(app);
+      fbFs = fsMod;
+      try { fbDb = fsMod.getFirestore(app); } catch (e) { fbDb = null; }
       fbReady = true;
       try {
         await authMod.getRedirectResult(fbAuth);
@@ -531,6 +613,10 @@
         <button class="toggle ${state.settings.notify ? "on" : ""}" id="toggle-notify" type="button" aria-label="الإشعارات" aria-pressed="${state.settings.notify}"></button>
       </div>
       <button class="btn btn-ghost btn-sm" id="test-notify" type="button" style="width:100%">جرّب إشعار دابا</button>
+      <div class="switch" style="margin-top:12px">
+        <div><b>تذكير والتطبيق مسدود</b><span>${state.settings.push ? "مفعّل — كيوصلك إشعار حتى إلا كان التطبيق مسدود" : "تفعيلو باش الإشعار يوصلك حتى إلا كان التطبيق مسدود"}</span></div>
+        <button class="toggle ${state.settings.push ? "on" : ""}" id="toggle-push" type="button" aria-label="تذكير والتطبيق مسدود" aria-pressed="${!!state.settings.push}"></button>
+      </div>
       <button class="btn btn-ghost btn-sm" id="export-ics" type="button" style="width:100%;margin-top:8px">زيد الحصص فتقويم التيليفون (.ics)</button>
       <p style="color:var(--muted-2);font-size:11px;margin:12px 2px 0;line-height:1.8">الإشعار كيخدم ملي التطبيق محلول ولا مثبّت. إلا بغيتي تنبيه ديما، زيد الحصص فتقويم التيليفون — هي اللي كتفكرك حتى إلا كان التطبيق مسدود.</p>
     </div>
@@ -692,6 +778,21 @@
       if (state.settings.notify) { state.settings.notify = false; save(); route(); toast("الإشعارات مطفية"); }
       else { const ok = await enableNotifications(); route(); if (ok) setTimeout(() => showNotification("قاعة", "هاكا غادي يبان الإشعار ديال الحصة."), 900); }
     });
+    const tp = $("#toggle-push");
+    if (tp) tp.addEventListener("click", async () => {
+      if (state.settings.push) {
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) await sub.unsubscribe();
+          if (fbDb && fbFs) await fbFs.deleteDoc(fbFs.doc(fbDb, "push_subs", state.device));
+        } catch (e) { /* ignore */ }
+        state.settings.push = false; save(); route(); toast("تذكير التطبيق المسدود تطفي");
+      } else {
+        await enablePush();
+      }
+    });
+
     const tn = $("#test-notify");
     if (tn) tn.addEventListener("click", async () => {
       if (!state.settings.notify) { const ok = await enableNotifications(); if (!ok) return; route(); }

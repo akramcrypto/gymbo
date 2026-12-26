@@ -1,5 +1,5 @@
 /* قاعة — service worker */
-const CACHE = "qa3a-v5";
+const CACHE = "qa3a-v6";
 const CORE = [
   "./", "index.html", "css/style.css", "js/data.js", "js/app.js", "js/body3d.js", "js/body3d-legacy.js", "assets/model/structures.json",
   "js/firebase-config.js", "assets/vendor/three.min.js", "assets/fonts/fonts.css",
@@ -32,10 +32,26 @@ self.addEventListener("fetch", (e) => {
     return res;
   }).catch(() => hit)));
 });
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "قاعة", {
+    body: d.body || "عندك حصة دابا.",
+    icon: "assets/img/icon-192.png",
+    badge: "assets/img/icon-192.png",
+    dir: "rtl",
+    lang: "ar",
+    tag: d.tag || "qa3a-session",
+    renotify: true,
+    data: { url: d.url || "./#schedule" }
+  }));
+});
+
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(clients.matchAll({ type: "window" }).then((list) => {
+    const target = (e.notification.data && e.notification.data.url) || "./#schedule";
     for (const c of list) if (c.url.indexOf(location.origin) === 0 && "focus" in c) return c.focus();
-    if (clients.openWindow) return clients.openWindow("./");
+    if (clients.openWindow) return clients.openWindow(target);
   }));
 });
