@@ -1,10 +1,9 @@
-/* Firebase config — filled in from the Firebase console.
-   Leave apiKey empty and the app runs in local mode (no Google sign-in). */
+/* Firebase web config (project: akram-design-index) */
 window.FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyC4b4F7f_KdF3ucMATvlLHip1oTTy9gCbU",
+  authDomain: "akram-design-index.firebaseapp.com",
+  projectId: "akram-design-index",
+  storageBucket: "akram-design-index.firebasestorage.app",
+  messagingSenderId: "175753868455",
+  appId: "1:175753868455:web:8ae65b01572ba05eaad782"
 };
