@@ -680,6 +680,16 @@
       const dEl = card.querySelector("[data-delta]");
       if (dEl) dEl.textContent = logDelta(id);
     });
+    list.addEventListener("change", (e) => {
+      const sel = e.target.closest("[data-rest-sel]");
+      if (!sel) return;
+      const card = sel.closest(".log");
+      const id = card.getAttribute("data-log");
+      state.rest = state.rest || {};
+      state.rest[id] = parseInt(sel.value, 10) || REST_DEFAULT;
+      save();
+      if (restState.id === id) startRest(id);
+    });
     list.addEventListener("click", (e) => {
       const add = e.target.closest("[data-add-set]");
       if (add) {
@@ -703,8 +713,103 @@
         entry.t = Date.now();
         save();
         paintLog(card, id);
+        if (entry.sets[i].done) startRest(id);
       }
     });
+  }
+
+  /* ---------------- rest timer ---------------- */
+  const REST_DEFAULT = 90;
+  const REST_OPTS = [30, 60, 90, 120, 180];
+  let restState = { id: null, until: 0, dur: REST_DEFAULT, tick: 0 };
+
+  function restDur(id) {
+    state.rest = state.rest || {};
+    const v = parseInt(state.rest[id], 10);
+    return REST_OPTS.indexOf(v) >= 0 ? v : REST_DEFAULT;
+  }
+
+  function restBar() {
+    let el = $("#rest-bar");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "rest-bar";
+    el.className = "rest-bar";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.innerHTML = '<div class="rest-inner"><span class="rest-label">راحة</span><b class="rest-time num" id="rest-time">0:00</b><button class="rest-btn" type="button" id="rest-add">+15 ث</button><button class="rest-btn" type="button" id="rest-skip">فوت</button></div>';
+    document.body.appendChild(el);
+    $("#rest-add", el).addEventListener("click", () => {
+      if (!restState.until) return;
+      restState.until += 15000;
+      paintRest();
+    });
+    $("#rest-skip", el).addEventListener("click", () => { stopRest(); toast("فوتنا الراحة"); });
+    return el;
+  }
+
+  function startRest(id) {
+    restBar();
+    restState.id = id;
+    restState.dur = restDur(id);
+    restState.until = Date.now() + restState.dur * 1000;
+    document.body.classList.add("resting");
+    const el = $("#rest-bar");
+    if (el) el.classList.add("on");
+    clearInterval(restState.tick);
+    restState.tick = setInterval(paintRest, 250);
+    paintRest();
+  }
+
+  function paintRest() {
+    const el = $("#rest-bar");
+    if (!el || !restState.until) return;
+    const left = restState.until - Date.now();
+    // a tab that was closed or slept for long does not fire late
+    if (left < -60000) { stopRest(); return; }
+    if (left <= 0) { finishRest(); return; }
+    const secs = Math.ceil(left / 1000);
+    const t = $("#rest-time", el);
+    if (t) t.textContent = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+    el.classList.toggle("warn", secs <= 5);
+  }
+
+  function stopRest() {
+    clearInterval(restState.tick);
+    restState = { id: null, until: 0, dur: REST_DEFAULT, tick: 0 };
+    const el = $("#rest-bar");
+    if (el) el.classList.remove("on", "warn");
+    document.body.classList.remove("resting");
+  }
+
+  function finishRest() {
+    const wasOpen = !document.hidden;
+    clearInterval(restState.tick);
+    if (navigator.vibrate) { try { navigator.vibrate([90, 60, 90]); } catch (e) { /* no haptics */ } }
+    if (wasOpen) softBeep();
+    stopRest();
+    if (wasOpen) toast("خلصت الراحة");
+  }
+
+  let audioCtx = null;
+  function softBeep() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "sine";
+      o.frequency.value = 620;
+      const t0 = audioCtx.currentTime;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.4);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t0);
+      o.stop(t0 + 0.42);
+    } catch (e) { /* silent is fine, the vibration carries it */ }
   }
 
   function exCard(x, d, i) {
@@ -729,7 +834,7 @@
           <div class="log" data-log="${id}">
             <div class="log-top"><b>سجّل هاذ التمرين</b><span class="log-last" data-last>—</span></div>
             <div data-sets></div>
-            <div class="log-actions"><button class="btn btn-ghost btn-sm" type="button" data-add-set>+ مجموعة</button><span class="log-delta" data-delta></span></div>
+            <div class="log-actions"><button class="btn btn-ghost btn-sm" type="button" data-add-set>+ مجموعة</button><label class="rest-set">راحة<select data-rest-sel aria-label="مدة الراحة بين المجموعات">${REST_OPTS.map((s) => `<option value="${s}"${s === restDur(id) ? " selected" : ""}>${s} ث</option>`).join("")}</select></label><span class="log-delta" data-delta></span></div>
           </div>
         </div>
       </div>
