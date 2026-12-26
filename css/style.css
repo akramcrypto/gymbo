@@ -196,7 +196,7 @@ img{display:block;max-width:100%}
 .chev{color:var(--muted-2);transition:transform .3s}
 .machine.open .chev{transform:rotate(180deg);color:var(--green)}
 .machine-body{max-height:0;overflow:hidden;transition:max-height .45s cubic-bezier(.2,.8,.2,1)}
-.machine.open .machine-body{max-height:640px}
+.machine.open .machine-body{max-height:1200px}
 .machine-inner{padding:0 16px 16px;border-top:1px solid rgba(255,255,255,.06);margin-top:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .steps{margin:0;padding:0;list-style:none;counter-reset:s}
@@ -316,9 +316,9 @@ img{display:block;max-width:100%}
 [hidden]{display:none !important}
 
 /* ===== exercise photos ===== */
-.machine-thumb{width:64px;height:64px;flex:0 0 64px;border-radius:14px;object-fit:contain;padding:4px;background:#f7faf8;border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 20px -14px #000}
-.ex-photo{position:relative;display:block;width:100%;margin:12px 0 0;padding:0;border-radius:16px;overflow:hidden;background:#f6f8f7;border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 30px -20px #000}
-.ex-photo img{width:100%;height:auto;max-height:320px;object-fit:contain;background:#f6f8f7;display:block}
+.machine-thumb{width:64px;height:64px;flex:0 0 64px;border-radius:14px;object-fit:contain;padding:3px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 20px -14px #000}
+.ex-photo{position:relative;display:block;width:100%;margin:12px 0 0;padding:10px 6px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,rgba(43,255,155,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);box-shadow:0 12px 30px -20px #000}
+.ex-photo img{width:100%;height:auto;max-height:340px;object-fit:contain;background:transparent;display:block}
 .ex-zoom{position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:rgba(4,7,10,.6);color:#c8ffe4;font-size:13px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .ex-missing{margin:12px 0 0;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.16);color:var(--muted);font-size:12px;line-height:1.8}
 .credits-link{background:none;border:0;color:var(--green);text-decoration:underline;text-underline-offset:3px;font-size:11px;padding:4px}
@@ -326,3 +326,6 @@ img{display:block;max-width:100%}
 .credits-list li{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .credits-list b{color:var(--text);font-weight:600}
 .credits-list a{color:var(--green);text-decoration:none}
+
+.ex-skel{padding:18px 14px;border-radius:16px;border:1px dashed rgba(255,255,255,.14);color:var(--muted);font-size:12.5px;text-align:center}
+.ex-full{display:block}

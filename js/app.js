@@ -43,6 +43,28 @@
 
   const muscleById = (id) => D.muscles.filter((m) => m.id === id)[0] || null;
 
+  /* ---------------- exercise library (loaded after first paint) ---------------- */
+  const CAT = { total: 0, counts: {}, byMuscle: {}, det: {}, started: null };
+  function loadCatalog() {
+    if (CAT.started) return CAT.started;
+    CAT.started = fetch("data/catalog.json", { cache: "no-cache" })
+      .then((r) => r.json())
+      .then((j) => {
+        CAT.total = j.total;
+        CAT.counts = j.counts || {};
+        j.ex.forEach((x) => { (CAT.byMuscle[x[3]] = CAT.byMuscle[x[3]] || []).push(x); });
+        return j;
+      })
+      .catch((e) => { CAT.started = null; throw e; });
+    return CAT.started;
+  }
+  function loadDetail(m) {
+    if (CAT.det[m]) return Promise.resolve(CAT.det[m]);
+    return fetch("data/m/" + m + ".json", { cache: "no-cache" })
+      .then((r) => r.json())
+      .then((j) => { CAT.det[m] = j; return j; });
+  }
+
   /* ---------------- toast ---------------- */
   let toastT = 0;
   function toast(msg) {
@@ -261,7 +283,7 @@
     const [page, arg] = hash.split("/");
     const view = $("#view");
     $$(".tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === page || (page === "muscle" && t.getAttribute("data-tab") === "muscles")));
-    if (page === "muscle" && arg) { view.innerHTML = viewMuscle(arg); afterMuscle(arg); }
+    if (page === "muscle" && arg) { view.innerHTML = viewMuscle(arg); afterMuscle(arg); paintExercises(arg); }
     else if (page === "schedule") { view.innerHTML = viewSchedule(); }
     else if (page === "food") { view.innerHTML = viewFood(); }
     else if (page === "music") { view.innerHTML = viewMusic(); afterMusic(); }
@@ -285,7 +307,7 @@
     const firstName = (p.name || "رياضي").split(" ")[0];
     const todayIdx = new Date().getDay();
     const todayCount = state.sessions.filter((s) => s.day === todayIdx).length;
-    const machineCount = D.muscles.reduce((n, m) => n + m.machines.length, 0);
+    const machineCount = CAT.total || 287;
     return `
     <section class="hero">
       <video class="hero-vid" src="assets/video/hero.mp4" autoplay muted loop playsinline poster="assets/img/hero.jpg"></video>
@@ -362,7 +384,7 @@
       <div class="muscle-body">
         <div class="fr">${esc(m.fr)}</div>
         <h3>${esc(m.ar)}</h3>
-        <div class="meta"><span class="pill">${m.machines.length} تمرين</span></div>
+        <div class="meta"><span class="pill">${CAT.counts[m.id] ? CAT.counts[m.id] + " تمرين" : "…"}</span></div>
       </div>
     </a>`;
   }
@@ -379,6 +401,7 @@
   function viewMuscle(id) {
     const m = muscleById(id);
     if (!m) return `<div class="empty"><b>ما لقيناش هاد العضلة</b><a href="#muscles">رجع للعضلات</a></div>`;
+    const n = CAT.counts[id];
     return `
     <a class="back-link" href="#muscles">→ رجع للعضلات</a>
     <section class="detail-hero">
@@ -387,7 +410,7 @@
         <span class="eyebrow">${esc(m.fr)}</span>
         <h1>${esc(m.ar)}</h1>
         <p>${esc(m.desc)}</p>
-        <div class="chips"><span class="pill green">${m.machines.length} تمرين</span><span class="pill">3D تفاعلي</span></div>
+        <div class="chips"><span class="pill green" id="muscle-count">${n ? n + " تمرين" : "…"}</span><span class="pill">3D تفاعلي</span></div>
       </div>
       <div class="canvas-wrap">
         <canvas id="body3d" aria-label="مجسم ثلاثي الأبعاد للعضلة ${esc(m.ar)}"></canvas>
@@ -395,30 +418,68 @@
         <div class="canvas-hint">جرّب تحرك الجسم بالصباع</div>
       </div>
     </section>
-    <div class="section-head"><div><h2>الماكينات والتقنيات</h2><p>كل واحدة بالخطوات ديالها</p></div></div>
-    <div class="machines">
-      ${m.machines.map((x, i) => `
-        <article class="machine" data-machine="${i}">
-          <button class="machine-head" type="button" aria-expanded="false">
-            ${x.img ? `<img class="machine-thumb" src="${x.img}" alt="${esc(x.ar)}" loading="lazy">` : `<span class="machine-ico">${iconFor(i)}</span>`}
-            <span class="machine-titles"><h3>${esc(x.ar)}</h3><span>${esc(x.fr)}</span></span>
-            <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div class="machine-body">
-            <div class="machine-inner">
-              ${x.img
-                ? `<button class="ex-photo" type="button" data-ex="${x.img}" data-ex-name="${esc(x.ar)}" aria-label="كبّر الصورة"><img src="${x.img}" alt="صورة توضيحية: ${esc(x.ar)}" loading="lazy"><span class="ex-zoom">⤢</span></button>`
-                : `<p class="ex-missing">بلا صورة لهاد الماكينة — ما لقيناش صورة صحيحة ديالها، والشرح كافي.</p>`}
-              <div class="chips"><span class="pill green">${esc(x.sets)}</span><span class="pill">${esc(x.level)}</span></div>
-              <ol class="steps">${x.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
-              <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>${esc(x.tip)}</span></div>
-            </div>
-          </div>
-        </article>`).join("")}
-    </div>
+    <div class="section-head"><div><h2>التمارين والتقنيات</h2><p>اضغط على أي تمرين باش تشوف الخطوات والصورة</p></div></div>
+    <div class="machines" id="ex-list"><div class="ex-skel">كنحمّلو التمارين…</div></div>
     <div class="section-head"><div><h2>ماكلة لهاذ الحصة</h2><p>قبل وبعد التمرين</p></div></div>
     <div class="grid">${D.recipes.slice(0, 2).map(recipeCard).join("")}</div>
     ${footerNote()}`;
+  }
+
+  function exCard(x, d, i) {
+    const id = x[0], ar = x[1], en = x[2], eq = x[4], img = x[5];
+    const steps = (d && d[0]) || [];
+    const tip = (d && d[1]) || "";
+    const thumb = img ? "assets/img/ex2/t/" + id + ".webp" : "";
+    const full = img ? "assets/img/ex2/" + id + ".webp" : "";
+    return `<article class="machine" data-machine="${i}" data-id="${id}">
+      <button class="machine-head" type="button" aria-expanded="false">
+        ${thumb ? `<img class="machine-thumb" src="${thumb}" alt="" loading="lazy" decoding="async">` : `<span class="machine-ico">${iconFor(i)}</span>`}
+        <span class="machine-titles"><h3>${esc(ar)}</h3><span>${esc(en)}</span></span>
+        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="machine-body">
+        <div class="machine-inner">
+          <div class="ex-full" data-full="${full}" data-name="${esc(ar)}"></div>
+          ${img ? "" : `<p class="ex-missing">بلا صورة لهاد التمرين — ما لقيناش رسمة صحيحة ديالو، والشرح كافي.</p>`}
+          ${eq ? `<div class="chips"><span class="pill green">${esc(eq)}</span></div>` : ""}
+          <ol class="steps">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+          ${tip ? `<div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>${esc(tip)}</span></div>` : ""}
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function paintExercises(id) {
+    Promise.all([loadCatalog(), loadDetail(id)]).then((res) => {
+      const det = res[1];
+      const box = $("#ex-list");
+      if (!box) return;
+      const list = CAT.byMuscle[id] || [];
+      const cEl = $("#muscle-count");
+      if (cEl) cEl.textContent = list.length + " تمرين";
+      box.innerHTML = list.map((x, i) => exCard(x, det[x[0]], i)).join("");
+      bindExercises();
+    }).catch(() => {
+      const box = $("#ex-list");
+      if (box) box.innerHTML = `<p class="ex-missing">ما قدرناش نحمّلو التمارين. عاود حمّل الصفحة.</p>`;
+    });
+  }
+
+  function bindExercises() {
+    $$("#ex-list .machine-head").forEach((b) => {
+      b.addEventListener("click", () => {
+        const card = b.closest(".machine");
+        const open = card.classList.toggle("open");
+        b.setAttribute("aria-expanded", open ? "true" : "false");
+        const box = card.querySelector(".ex-full");
+        if (open && box && !box.dataset.done && box.getAttribute("data-full")) {
+          const src = box.getAttribute("data-full");
+          box.innerHTML = `<button class="ex-photo" type="button" data-ex="${src}" data-ex-name="${box.getAttribute("data-name")}" aria-label="كبّر الصورة"><img src="${src}" alt="صورة توضيحية" loading="lazy" decoding="async"><span class="ex-zoom">⤢</span></button>`;
+          box.dataset.done = "1";
+          bindPhotos();
+        }
+      });
+    });
   }
 
   function iconFor(i) {
@@ -453,7 +514,7 @@
           const mu = muscleById(s.muscle);
           return `<div class="session">
             <div class="session-when"><b class="num">${esc(s.time)}</b><span>${esc(D.daysShort[s.day])}</span></div>
-            <div class="session-body"><h3>${mu ? esc(mu.ar) : "حصة"}</h3><p>${mu ? esc(mu.fr) : ""} · ${mu ? mu.machines.length + " تمرين" : ""}</p></div>
+            <div class="session-body"><h3>${mu ? esc(mu.ar) : "حصة"}</h3><p>${mu ? esc(mu.fr) : ""} · ${mu ? (CAT.counts[mu.id] || 0) + " تمرين" : ""}</p></div>
             <div class="session-actions">
               <button type="button" data-go-muscle="${s.muscle}" aria-label="شوف العضلة" title="شوف العضلة"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
               <button type="button" data-edit="${s.id}" aria-label="بدّل" title="بدّل"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16v4z"/></svg></button>
@@ -547,23 +608,33 @@
 
   function footerNote() {
     return `<div class="footer-note">
-      الصور من Pexels، وصور التمارين من wger.de وWikimedia Commons (كل واحدة بالرخصة ديالها). الموسيقى: Kevin MacLeod — CC BY 4.0.<br>
+      رسومات التمارين من Everkinetic (Greg Priday) برخصة CC BY-SA 4.0. صور العضلات من Pexels. الموسيقى برخصة حرة (CC).<br>
       <button class="credits-link" id="open-credits" type="button">المصادر والحقوق</button><br>
       المعلومات هنا إرشادية وماشي نصيحة طبية. إلا كان عندك إصابة، سول شي مدرب ولا طبيب.
     </div>`;
   }
 
   function creditsSheet() {
-    const creds = window.EX_CREDITS || {};
-    const rows = Object.keys(creds).map((k) => {
-      const c = creds[k];
-      return `<li><b>${esc(c.exercise)}</b> — ${esc(c.author || "بلا مؤلف مذكور")} · ${esc(c.license)} · <a href="${esc(c.source)}" target="_blank" rel="noopener">المصدر</a></li>`;
-    }).join("");
     openSheet("المصادر والحقوق", `
-      <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل صورة ديال التمارين مختارة على قياس الحركة، والرخصة ديالها مكتوبة هنا. صور العضلات والوصفات من Pexels (رخصة مجانية). الموسيقى ديال Kevin MacLeod برخصة CC BY 4.0 من incompetech.com.</p>
-      <div class="field"><label>صور التمارين (${Object.keys(creds).length})</label><ul class="credits-list">${rows}</ul></div>
-      <p style="color:var(--muted-2);font-size:11.5px;line-height:1.9">تمرين الرامور ما لقيناش ليه صورة صحيحة، خليه بلا صورة عوض ما نحطو صورة ماشي ديالو.</p>
+      <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل رسمة ديال التمارين من مجموعة Everkinetic، نفس الخط ديال الرسم فكل التمارين. الرخصة CC BY-SA 4.0. صور العضلات من Pexels، والموسيقى برخصة حرة.</p>
+      <div id="credits-box"><div class="ex-skel">كنحمّلو…</div></div>
     `);
+    fetch("data/credits.json", { cache: "no-cache" })
+      .then((r) => r.json())
+      .then((j) => {
+        const box = $("#credits-box");
+        if (!box) return;
+        const rows = j.items || {};
+        const keys = Object.keys(rows);
+        const li = keys.map((k) => `<li><b>${esc(rows[k].t)}</b> — ${esc(j.author)} · ${esc(j.license)}</li>`).join("");
+        box.innerHTML = `
+          <div class="field"><label>رسومات التمارين (${keys.length})</label><ul class="credits-list">${li}</ul></div>
+          <p style="color:var(--muted-2);font-size:11.5px;line-height:1.9">المصدر: <a href="${esc(j.dataset)}" target="_blank" rel="noopener" style="color:var(--green)">${esc(j.dataset)}</a> · الرخصة: <a href="${esc(j.license_url)}" target="_blank" rel="noopener" style="color:var(--green)">${esc(j.license)}</a></p>`;
+      })
+      .catch(() => {
+        const box = $("#credits-box");
+        if (box) box.innerHTML = `<p class="ex-missing">ما قدرناش نحمّلو لائحة الحقوق. المصدر: everkinetic/data على GitHub، رخصة CC BY-SA 4.0.</p>`;
+      });
   }
 
   /* ---------------- bindings ---------------- */
@@ -627,7 +698,7 @@
     $$("[data-ex]").forEach((b) => b.addEventListener("click", () => {
       const src = b.getAttribute("data-ex");
       const name = b.getAttribute("data-ex-name") || "";
-      openSheet(name, `<img src="${src}" alt="" style="width:100%;border-radius:16px;background:#fff;display:block">`);
+      openSheet(name, `<img src="${src}" alt="" style="width:100%;border-radius:16px;background:transparent;display:block">`);
     }));
   }
 
@@ -853,7 +924,7 @@
       ics.push("DTEND:" + f(end));
       ics.push("RRULE:FREQ=WEEKLY;BYDAY=" + dayCode[s.day]);
       ics.push("SUMMARY:قاعة — " + (mu ? mu.ar : "حصة"));
-      ics.push("DESCRIPTION:" + (mu ? mu.fr + " · " + mu.machines.length + " تمرين" : "حصة"));
+      ics.push("DESCRIPTION:" + (mu ? mu.fr + " · " + (CAT.counts[mu.id] || 0) + " تمرين" : "حصة"));
       ics.push("BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:بقات 30 دقيقة على الحصة", "END:VALARM");
       ics.push("END:VEVENT");
     });
@@ -906,6 +977,13 @@
 
     setInterval(tick, 20000);
     setTimeout(tick, 1500);
+
+    // library loads after the first screen is painted, never blocks it
+    setTimeout(() => {
+      loadCatalog().then(() => {
+        if (/^#?(home|muscles)?$/.test(location.hash)) route();
+      }).catch(() => {});
+    }, 400);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
