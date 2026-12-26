@@ -98,7 +98,7 @@ function build(gltf) {
   const model = gltf.scene;
   const bones = new THREE.MeshStandardMaterial({ color: COL.bone, roughness: 1, metalness: 0, transparent: true, opacity: 0.3 });
   const cold = new THREE.MeshStandardMaterial({ color: COL.muscle, roughness: 0.9, metalness: 0.02 });
-  const hot = new THREE.MeshStandardMaterial({ color: COL.glowLight, emissive: new THREE.Color(COL.glow), emissiveIntensity: 2.2, roughness: 0.4 });
+  const hot = new THREE.MeshStandardMaterial({ color: 0x0e3a28, emissive: new THREE.Color(COL.glow), emissiveIntensity: 0.85, roughness: 0.55, metalness: 0.05 });
 
   model.traverse((o) => {
     if (!o.isMesh) return;
