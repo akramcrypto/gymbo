@@ -702,7 +702,7 @@
         paintLog(card, id);
         return;
       }
-      const done = e.target.closest("[data-done]");
+      const done = e.target.closest(".set-done[data-done]");
       if (done) {
         const card = done.closest(".log");
         const id = card.getAttribute("data-log");
@@ -864,10 +864,10 @@
         const open = card.classList.toggle("open");
         b.setAttribute("aria-expanded", open ? "true" : "false");
         const box = card.querySelector(".ex-full");
-        if (open && box && !box.dataset.done && box.getAttribute("data-full")) {
+        if (open && box && !box.dataset.ready && box.getAttribute("data-full")) {
           const src = box.getAttribute("data-full");
           box.innerHTML = `<button class="ex-photo" type="button" data-ex="${src}" data-ex-name="${box.getAttribute("data-name")}" aria-label="كبّر الصورة"><img src="${src}" alt="صورة توضيحية" loading="lazy" decoding="async"><span class="ex-zoom">⤢</span></button>`;
-          box.dataset.done = "1";
+          box.dataset.ready = "1";
           bindPhotos();
         }
       });
