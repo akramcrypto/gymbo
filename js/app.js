@@ -844,10 +844,22 @@
     </button>`;
   }
 
+  function fetchRecipes(tries) {
+    return fetch("data/recipes.json", { cache: "no-store" })
+      .then((r) => {
+        if (!r.ok) throw new Error("http " + r.status);
+        return r.json();
+      })
+      .catch((e) => {
+        if (tries > 0) return new Promise((res) => setTimeout(res, 700)).then(() => fetchRecipes(tries - 1));
+        throw e;
+      });
+  }
+
   function loadRecipes() {
     if (CAT.recipes) return CAT.recipes;
-    CAT.recipes = fetch("data/recipes.json", { cache: "no-cache" })
-      .then((r) => r.json())
+    CAT.recipes = fetchRecipes(2)
+      .then((list) => list)
       .then((list) => {
         const have = new Set(D.recipes.map((r) => r.id));
         list.forEach((r) => { if (!have.has(r.id)) D.recipes.push(r); });
