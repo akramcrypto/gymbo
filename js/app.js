@@ -165,9 +165,17 @@
         });
       }
       pushSub = sub;
-      const ok = await savePushDoc(sub);
-      if (!ok) { toast("ما قدرناش نسجلو التذكير."); return false; }
+      let ok = false;
+      try { ok = await savePushDoc(sub); } catch (err) { ok = false; }
+      if (!ok) {
+        state.settings.push = false;
+        state.settings.pushError = true;
+        save(); route();
+        toast("ما قدرناش نسجلو التذكير. استعمل تصدير .ics.");
+        return false;
+      }
       state.settings.push = true;
+      state.settings.pushError = false;
       save();
       toast("التذكيرات متفعلة — غادي توصلك حتى إلا كان التطبيق مسدود.");
       route();
@@ -617,6 +625,7 @@
         <div><b>تذكير والتطبيق مسدود</b><span>${state.settings.push ? "مفعّل — كيوصلك إشعار حتى إلا كان التطبيق مسدود" : "تفعيلو باش الإشعار يوصلك حتى إلا كان التطبيق مسدود"}</span></div>
         <button class="toggle ${state.settings.push ? "on" : ""}" id="toggle-push" type="button" aria-label="تذكير والتطبيق مسدود" aria-pressed="${!!state.settings.push}"></button>
       </div>
+      ${state.settings.pushError ? `<p class="push-warn">ما قدرناش نسجلو التذكير ديال التطبيق المسدود (الإعداد مازال ما كملش). استعمل "زيد الحصص فتقويم التيليفون (.ics)" — هي كتفكرك حتى إلا كان التطبيق مسدود.</p>` : ""}
       <button class="btn btn-ghost btn-sm" id="export-ics" type="button" style="width:100%;margin-top:8px">زيد الحصص فتقويم التيليفون (.ics)</button>
       <p style="color:var(--muted-2);font-size:11px;margin:12px 2px 0;line-height:1.8">الإشعار كيخدم ملي التطبيق محلول ولا مثبّت. إلا بغيتي تنبيه ديما، زيد الحصص فتقويم التيليفون — هي اللي كتفكرك حتى إلا كان التطبيق مسدود.</p>
     </div>
@@ -785,7 +794,11 @@
           const reg = await navigator.serviceWorker.ready;
           const sub = await reg.pushManager.getSubscription();
           if (sub) await sub.unsubscribe();
-          if (fbDb && fbFs) await fbFs.deleteDoc(fbFs.doc(fbDb, "push_subs", state.device));
+          if (fbDb && fbFs) {
+            try {
+              await fbFs.setDoc(fbFs.doc(fbDb, "push_subs", state.device), { disabled: true, endpoint: "", updatedAt: Date.now() }, { merge: true });
+            } catch (e) { /* nothing to clean up if it was never saved */ }
+          }
         } catch (e) { /* ignore */ }
         state.settings.push = false; save(); route(); toast("تذكير التطبيق المسدود تطفي");
       } else {

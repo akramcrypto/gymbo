@@ -62,6 +62,7 @@ async function main() {
   let sent = 0, skipped = 0, dead = 0;
   for (const doc of snap.docs) {
     const d = doc.data();
+    if (!d.endpoint || d.disabled) { skipped++; continue; }
     const due = dueNow(d.sessions, d.tz).filter((s) => !(d.sent || {})[s.key]);
     if (!due.length) { skipped++; continue; }
     const s = due[0];
