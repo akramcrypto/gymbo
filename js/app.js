@@ -1,0 +1,862 @@
+/* قاعة — app */
+(function () {
+  "use strict";
+
+  const D = window.DATA;
+  const KEY = "qa3a.v1";
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ---------------- state ---------------- */
+  const seed = () => ({
+    profile: null,
+    local: false,
+    sessions: [
+      { id: "s1", day: 1, time: "18:30", muscle: "chest", example: true },
+      { id: "s2", day: 3, time: "18:30", muscle: "back", example: true },
+      { id: "s3", day: 6, time: "10:00", muscle: "legs", example: true }
+    ],
+    settings: { notify: false },
+    fired: {},
+    player: { track: 0, time: 0, shuffle: false, repeat: false }
+  });
+
+  let state = load();
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return seed();
+      const s = JSON.parse(raw);
+      const base = seed();
+      return Object.assign(base, s, {
+        settings: Object.assign(base.settings, s.settings || {}),
+        player: Object.assign(base.player, s.player || {})
+      });
+    } catch (e) {
+      return seed();
+    }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked */ }
+  }
+
+  const muscleById = (id) => D.muscles.filter((m) => m.id === id)[0] || null;
+
+  /* ---------------- toast ---------------- */
+  let toastT = 0;
+  function toast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  /* ---------------- auth ---------------- */
+  let fbAuth = null;
+  let fbReady = false;
+  const fbConfigured = () => !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey);
+
+  function showAuth() {
+    $("#auth").hidden = false;
+    $("#shell").hidden = true;
+  }
+  function showApp() {
+    $("#auth").hidden = true;
+    $("#shell").hidden = false;
+    paintProfile();
+    route();
+  }
+
+  function paintProfile() {
+    const p = state.profile || {};
+    const name = (p.name || "أنا").split(" ")[0];
+    $("#profile-name").textContent = name;
+    const av = $("#avatar");
+    if (p.photo) {
+      av.src = p.photo;
+      av.alt = name;
+    } else {
+      av.removeAttribute("src");
+      av.alt = "";
+      av.style.background = "linear-gradient(135deg,#2bff9b,#0a3b2a)";
+    }
+  }
+
+  async function initFirebase() {
+    if (!fbConfigured()) return false;
+    try {
+      const [{ initializeApp }, authMod] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
+      ]);
+      const app = initializeApp(window.FIREBASE_CONFIG);
+      fbAuth = authMod.getAuth(app);
+      fbReady = true;
+      authMod.onAuthStateChanged(fbAuth, (user) => {
+        if (user) {
+          state.profile = {
+            uid: user.uid,
+            name: user.displayName || (user.email || "").split("@")[0],
+            email: user.email || "",
+            photo: user.photoURL || ""
+          };
+          state.local = false;
+          save();
+          showApp();
+        } else {
+          state.profile = null;
+          save();
+          showAuth();
+        }
+      });
+      return true;
+    } catch (e) {
+      console.warn("firebase init failed", e);
+      return false;
+    }
+  }
+
+  async function googleSignIn() {
+    if (!fbReady) {
+      toast("Google ما مفعّلش فهاد النسخة. كمّل محلياً، ولا شوف README.");
+      return;
+    }
+    try {
+      const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+      const provider = new authMod.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      await authMod.signInWithPopup(fbAuth, provider);
+    } catch (e) {
+      if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) {
+        try {
+          const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+          await authMod.signInWithRedirect(fbAuth, new authMod.GoogleAuthProvider());
+          return;
+        } catch (e2) { /* fall through */ }
+      }
+      toast("ما قدرناش ندخلو بحساب Google. جرّب عاود ولا كمّل محلياً.");
+    }
+  }
+
+  function localSignIn() {
+    state.local = true;
+    state.profile = state.profile || { name: "رياضي", local: true };
+    save();
+    showApp();
+  }
+
+  /* ---------------- notifications ---------------- */
+  const firedKey = (sid, d) => d + ":" + sid;
+
+  async function enableNotifications() {
+    if (!("Notification" in window)) { toast("التيليفون ما كيدعمش الإشعارات."); return false; }
+    let perm = Notification.permission;
+    if (perm !== "granted") {
+      try { perm = await Notification.requestPermission(); } catch (e) { perm = "denied"; }
+    }
+    if (perm !== "granted") {
+      toast("الإشعارات ممنوعة. فعّلها من إعدادات التيليفون.");
+      return false;
+    }
+    state.settings.notify = true;
+    save();
+    toast("الإشعارات مفعّلة. غادي نفكرك فكل حصة.");
+    return true;
+  }
+
+  function showNotification(title, body) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const opts = {
+      body: body,
+      icon: "assets/img/icon-192.png",
+      badge: "assets/img/icon-192.png",
+      tag: "qa3a-session",
+      dir: "rtl",
+      lang: "ar",
+      requireInteraction: true,
+      vibrate: [120, 60, 120]
+    };
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then((reg) => {
+        try { reg.showNotification(title, opts); } catch (e) { try { new Notification(title, opts); } catch (e2) {} }
+      }).catch(() => { try { new Notification(title, opts); } catch (e) {} });
+    } else {
+      try { new Notification(title, opts); } catch (e) {}
+    }
+  }
+
+  function minutesUntil(session, now) {
+    const day = now.getDay();
+    const diffDays = (session.day - day + 7) % 7;
+    const [h, m] = session.time.split(":").map(Number);
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffDays, h, m, 0, 0);
+    if (diffDays === 0 && target.getTime() < now.getTime() - 90 * 60000) {
+      target.setDate(target.getDate() + 7);
+      return { mins: Math.round((target - now) / 60000), target: target, today: false };
+    }
+    return { mins: Math.round((target - now) / 60000), target: target, today: diffDays === 0 };
+  }
+
+  function nextSession(now) {
+    now = now || new Date();
+    if (!state.sessions.length) return null;
+    let best = null;
+    state.sessions.forEach((s) => {
+      const u = minutesUntil(s, now);
+      if (!best || u.mins < best.mins) best = { session: s, mins: u.mins, target: u.target };
+    });
+    return best;
+  }
+
+  function tick() {
+    const now = new Date();
+    // fire due reminders
+    state.sessions.forEach((s) => {
+      if (s.day !== now.getDay()) return;
+      const [h, m] = s.time.split(":").map(Number);
+      const t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+      const diff = now - t;
+      const dayKey = now.toISOString().slice(0, 10);
+      if (diff >= 0 && diff < 120000 && !state.fired[firedKey(s.id, dayKey)]) {
+        state.fired[firedKey(s.id, dayKey)] = 1;
+        save();
+        const mu = muscleById(s.muscle);
+        showNotification("وقت الحصة 💪", (mu ? mu.ar : "حصة") + " — " + s.time + ". سير سخّن 5 دقايق.");
+        toast("وقت الحصة: " + (mu ? mu.ar : "") + " — " + s.time);
+        const dot = $("#bell-dot");
+        if (dot) dot.hidden = false;
+      }
+    });
+    // countdown refresh on home
+    const ring = $("#next-count");
+    if (ring) paintNext(true);
+  }
+
+  /* ---------------- router ---------------- */
+  function route() {
+    if (!state.profile) { showAuth(); return; }
+    $("#auth").hidden = true;
+    $("#shell").hidden = false;
+    const hash = (location.hash || "#home").replace(/^#/, "");
+    const [page, arg] = hash.split("/");
+    const view = $("#view");
+    $$(".tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === page || (page === "muscle" && t.getAttribute("data-tab") === "muscles")));
+    if (page === "muscle" && arg) { view.innerHTML = viewMuscle(arg); afterMuscle(arg); }
+    else if (page === "schedule") { view.innerHTML = viewSchedule(); }
+    else if (page === "food") { view.innerHTML = viewFood(); }
+    else if (page === "music") { view.innerHTML = viewMusic(); afterMusic(); }
+    else if (page === "muscles") { view.innerHTML = viewMuscles(); }
+    else { view.innerHTML = viewHome(); paintNext(); }
+    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+    bindView();
+  }
+
+  /* ---------------- views ---------------- */
+  function greeting() {
+    const h = new Date().getHours();
+    if (h < 12) return "صباح الخير";
+    if (h < 17) return "نهارك مزيان";
+    if (h < 21) return "مسا الخير";
+    return "مسا الخير";
+  }
+
+  function viewHome() {
+    const p = state.profile || {};
+    const firstName = (p.name || "رياضي").split(" ")[0];
+    const todayIdx = new Date().getDay();
+    const todayCount = state.sessions.filter((s) => s.day === todayIdx).length;
+    const machineCount = D.muscles.reduce((n, m) => n + m.machines.length, 0);
+    return `
+    <section class="hero">
+      <video class="hero-vid" src="assets/video/hero.mp4" autoplay muted loop playsinline poster="assets/img/hero.jpg"></video>
+      <div class="hero-inner">
+        <span class="eyebrow">قاعة · QA3A</span>
+        <h1>${esc(greeting())} <em>${esc(firstName)}</em></h1>
+        <p>${todayCount ? "عندك حصة اليوم. العضلة، الماكينات، والتقنية كلشي هنا." : "ما عندكش حصة اليوم. شوف الجدول ولا اختار عضلة وبدا."}</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-sm" href="#schedule">الجدول ديالي</a>
+          <a class="btn btn-ghost btn-sm" href="#muscles">العضلات</a>
+        </div>
+      </div>
+    </section>
+
+    <div id="next-wrap">${nextCard()}</div>
+
+    <div class="stats">
+      <div class="stat glass"><b class="num">${state.sessions.length}</b><span>حصة فالأسبوع</span></div>
+      <div class="stat glass"><b class="num">${D.muscles.length}</b><span>عضلة</span></div>
+      <div class="stat glass"><b class="num">${machineCount}</b><span>ماكينة وتقنية</span></div>
+    </div>
+
+    <div class="section-head">
+      <div><h2>العضلات</h2><p>دخول على كل عضلة، الماكينات والتقنية ديالها</p></div>
+      <a class="pill green" href="#muscles">كلشي</a>
+    </div>
+    <div class="grid">
+      ${D.muscles.slice(0, 4).map(muscleCard).join("")}
+    </div>
+
+    <div class="section-head">
+      <div><h2>الماكلة</h2><p>قبل وبعد الحصة</p></div>
+      <a class="pill green" href="#food">الوصفات</a>
+    </div>
+    <div class="grid">
+      ${D.recipes.filter((r) => r.type === "post").slice(0, 2).map(recipeCard).join("")}
+    </div>
+    ${footerNote()}`;
+  }
+
+  function nextCard() {
+    const n = nextSession();
+    if (!n) {
+      return `<div class="next glass"><div class="next-body"><span class="label">ما عندكش حصص</span><h3>زيد حصة فالأسبوع</h3><p>اختار النهار، الوقت، والعضلة — ونفكرك ملي يجي الوقت.</p></div><a class="btn btn-primary btn-sm" href="#schedule" style="width:auto">زيد</a></div>`;
+    }
+    const mu = muscleById(n.session.muscle);
+    const mins = Math.max(0, n.mins);
+    const hrs = Math.floor(mins / 60);
+    const days = Math.floor(hrs / 24);
+    const label = days >= 1 ? `من بعد ${days} يوم` : (hrs >= 1 ? `من بعد ${hrs} ساعة و ${mins % 60} دقيقة` : `من بعد ${mins} دقيقة`);
+    const isToday = n.session.day === new Date().getDay();
+    return `<div class="next glass">
+      <div class="next-ring">
+        <svg viewBox="0 0 78 78"><circle class="bg" cx="39" cy="39" r="33"/><circle class="fg" id="next-count" cx="39" cy="39" r="33" stroke-dasharray="207" stroke-dashoffset="${207 - Math.min(207, (mins % 1440) / 1440 * 207)}"/></svg>
+        <b class="num">${isToday ? (hrs >= 1 ? hrs + "س" : mins + "د") : days + "ي"}</b>
+      </div>
+      <div class="next-body">
+        <span class="label">${isToday ? "الحصة الجاية اليوم" : "الحصة الجاية"}</span>
+        <h3>${mu ? esc(mu.ar) : "حصة"} <span class="time num">${esc(n.session.time)}</span></h3>
+        <p>${esc(D.days[n.session.day])} · ${label}</p>
+      </div>
+    </div>`;
+  }
+
+  function paintNext(quiet) {
+    const wrap = $("#next-wrap");
+    if (!wrap) return;
+    wrap.innerHTML = nextCard();
+  }
+
+  function muscleCard(m) {
+    return `<a class="muscle" href="#muscle/${m.id}">
+      <img src="${m.img}" alt="${esc(m.ar)}" loading="lazy">
+      <div class="muscle-body">
+        <div class="fr">${esc(m.fr)}</div>
+        <h3>${esc(m.ar)}</h3>
+        <div class="meta"><span class="pill">${m.machines.length} تمرين</span></div>
+      </div>
+    </a>`;
+  }
+
+  function viewMuscles() {
+    return `
+    <div class="section-head" style="margin-top:6px">
+      <div><span class="eyebrow">العضلات</span><h2>اختار العضلة</h2><p>كل عضلة فيها الماكينات والتقنيات الصحيحة</p></div>
+    </div>
+    <div class="grid">${D.muscles.map(muscleCard).join("")}</div>
+    ${footerNote()}`;
+  }
+
+  function viewMuscle(id) {
+    const m = muscleById(id);
+    if (!m) return `<div class="empty"><b>ما لقيناش هاد العضلة</b><a href="#muscles">رجع للعضلات</a></div>`;
+    return `
+    <a class="back-link" href="#muscles">→ رجع للعضلات</a>
+    <section class="detail-hero">
+      <div class="photo"><img src="${m.img}" alt="${esc(m.ar)}"></div>
+      <div class="detail-copy">
+        <span class="eyebrow">${esc(m.fr)}</span>
+        <h1>${esc(m.ar)}</h1>
+        <p>${esc(m.desc)}</p>
+        <div class="chips"><span class="pill green">${m.machines.length} تمرين</span><span class="pill">3D تفاعلي</span></div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="body3d" aria-label="مجسم ثلاثي الأبعاد للعضلة ${esc(m.ar)}"></canvas>
+        <div class="canvas-hint">جرّب تحرك الجسم بالصباع</div>
+      </div>
+    </section>
+    <div class="section-head"><div><h2>الماكينات والتقنيات</h2><p>كل واحدة بالخطوات ديالها</p></div></div>
+    <div class="machines">
+      ${m.machines.map((x, i) => `
+        <article class="machine" data-machine="${i}">
+          <button class="machine-head" type="button" aria-expanded="false">
+            <span class="machine-ico">${iconFor(i)}</span>
+            <span class="machine-titles"><h3>${esc(x.ar)}</h3><span>${esc(x.fr)}</span></span>
+            <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="machine-body">
+            <div class="machine-inner">
+              <div class="chips"><span class="pill green">${esc(x.sets)}</span><span class="pill">${esc(x.level)}</span></div>
+              <ol class="steps">${x.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+              <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>${esc(x.tip)}</span></div>
+            </div>
+          </div>
+        </article>`).join("")}
+    </div>
+    <div class="section-head"><div><h2>ماكلة لهاذ الحصة</h2><p>قبل وبعد التمرين</p></div></div>
+    <div class="grid">${D.recipes.slice(0, 2).map(recipeCard).join("")}</div>
+    ${footerNote()}`;
+  }
+
+  function iconFor(i) {
+    const icons = [
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6M20 9v6M7 7v10M17 7v10M7 12h10"/></svg>',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17h18M6 17V9m12 8V9M9 5v14M15 5v14"/></svg>',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 18 6-6 4 4 6-8"/><path d="M20 8h-4M20 8v4"/></svg>',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6"/></svg>'
+    ];
+    return icons[i % icons.length];
+  }
+
+  function viewSchedule() {
+    const today = new Date().getDay();
+    const hasExample = state.sessions.some((s) => s.example);
+    const byDay = D.days.map((_, i) => state.sessions.filter((s) => s.day === i)).map((arr) => arr.length);
+    return `
+    <div class="section-head" style="margin-top:6px">
+      <div><span class="eyebrow">الجدول</span><h2>حصص الأسبوع</h2><p>${state.sessions.length ? state.sessions.length + " حصة مسجلة" : "ما عندك حتى حصة"}</p></div>
+      <button class="btn btn-primary btn-sm" id="add-session" type="button">+ حصة</button>
+    </div>
+    <div class="week glass">
+      ${D.daysShort.map((d, i) => `<div class="day ${byDay[i] ? "has" : ""} ${i === today ? "today" : ""}"><b>${d}</b><span>${byDay[i] || "—"}</span></div>`).join("")}
+    </div>
+    ${hasExample ? `<p style="color:var(--muted-2);font-size:11.5px;margin:0 4px 10px">هاذي حصص أمثلة. بدّلها ولا زيد حصصك.</p>` : ""}
+    ${state.sessions.length ? D.days.map((dn, i) => {
+      const list = state.sessions.filter((s) => s.day === i).sort((a, b) => a.time.localeCompare(b.time));
+      if (!list.length) return "";
+      return `<div class="section-head" style="margin:16px 2px 8px"><div><h2 style="font-size:14px;color:var(--muted)">${dn}${i === today ? " · اليوم" : ""}</h2></div></div>` +
+        list.map((s) => {
+          const mu = muscleById(s.muscle);
+          return `<div class="session">
+            <div class="session-when"><b class="num">${esc(s.time)}</b><span>${esc(D.daysShort[s.day])}</span></div>
+            <div class="session-body"><h3>${mu ? esc(mu.ar) : "حصة"}</h3><p>${mu ? esc(mu.fr) : ""} · ${mu ? mu.machines.length + " تمرين" : ""}</p></div>
+            <div class="session-actions">
+              <button type="button" data-go-muscle="${s.muscle}" aria-label="شوف العضلة" title="شوف العضلة"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+              <button type="button" data-edit="${s.id}" aria-label="بدّل" title="بدّل"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16v4z"/></svg></button>
+              <button type="button" data-del="${s.id}" aria-label="حيد" title="حيد"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></button>
+            </div>
+          </div>`;
+        }).join("");
+    }).join("") : `<div class="empty"><b>ما عندك حتى حصة</b>زيد حصة، اختار النهار والوقت والعضلة، ونفكرك ملي يجي الوقت.</div>`}
+    <div class="glass" style="padding:16px;margin-top:18px">
+      <div class="switch">
+        <div><b>الإشعارات</b><span>${state.settings.notify ? "مفعّلة — غادي نفكرك فكل حصة" : "خلي التطبيق يفكرك بوقت الحصة والعضلة"}</span></div>
+        <button class="toggle ${state.settings.notify ? "on" : ""}" id="toggle-notify" type="button" aria-label="الإشعارات" aria-pressed="${state.settings.notify}"></button>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="test-notify" type="button" style="width:100%">جرّب إشعار دابا</button>
+      <button class="btn btn-ghost btn-sm" id="export-ics" type="button" style="width:100%;margin-top:8px">زيد الحصص فتقويم التيليفون (.ics)</button>
+      <p style="color:var(--muted-2);font-size:11px;margin:12px 2px 0;line-height:1.8">الإشعار كيخدم ملي التطبيق محلول ولا مثبّت. إلا بغيتي تنبيه ديما، زيد الحصص فتقويم التيليفون — هي اللي كتفكرك حتى إلا كان التطبيق مسدود.</p>
+    </div>
+    ${footerNote()}`;
+  }
+
+  function recipeCard(r) {
+    return `<button class="recipe" type="button" data-recipe="${r.id}">
+      <div class="recipe-img"><img src="${r.img}" alt="${esc(r.name)}" loading="lazy"><span class="tag ${r.type}">${r.type === "pre" ? "قبل الحصة" : "بعد الحصة"}</span></div>
+      <div class="recipe-body">
+        <h3>${esc(r.name)}</h3>
+        <p>${esc(r.when)}</p>
+        <div class="macros"><span><b class="num">${r.kcal}</b> kcal</span><span>بروتين <b class="num">${r.protein}g</b></span><span>كارب <b class="num">${r.carbs}g</b></span></div>
+      </div>
+    </button>`;
+  }
+
+  function viewFood() {
+    const pre = D.recipes.filter((r) => r.type === "pre");
+    const post = D.recipes.filter((r) => r.type === "post");
+    return `
+    <div class="section-head" style="margin-top:6px">
+      <div><span class="eyebrow">الماكلة</span><h2>شنو تاكل قبل وبعد</h2><p>${D.recipes.length} وصفة بالماكروز ديالها</p></div>
+    </div>
+    <div class="segmented" role="tablist">
+      <button class="on" data-food="all" type="button">كلشي</button>
+      <button data-food="pre" type="button">قبل الحصة</button>
+      <button data-food="post" type="button">بعد الحصة</button>
+    </div>
+    <div class="grid" id="food-grid">
+      ${pre.map(recipeCard).join("")}${post.map(recipeCard).join("")}
+    </div>
+    <div class="glass" style="padding:16px;margin-top:18px">
+      <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>القاعدة البسيطة: قبل الحصة كارب + شوية بروتين، من بعدها بروتين + كارب. الماكروز هنا تقديرية حسب الكمية.</span></div>
+    </div>
+    ${footerNote()}`;
+  }
+
+  function viewMusic() {
+    const t = D.tracks[state.player.track] || D.tracks[0];
+    return `
+    <div class="section-head" style="margin-top:6px">
+      <div><span class="eyebrow">الموسيقى</span><h2>شغل ديال الحصة</h2><p>موسيقى مجانية بلا حقوق — كتخدم بلا إنترنت من بعد أول مرة</p></div>
+    </div>
+    <section class="player glass" id="player">
+      <div class="art">
+        <img id="art-img" src="${t.img}" alt="">
+        <div class="pulse"></div>
+      </div>
+      <div class="now">
+        <h3 id="now-title">${esc(t.title)}</h3>
+        <p id="now-artist">${esc(t.artist)}</p>
+      </div>
+      <div class="timeline">
+        <span id="t-cur">0:00</span>
+        <div class="bar" id="bar"><div class="fill" id="fill"></div></div>
+        <span id="t-dur">0:00</span>
+      </div>
+      <div class="controls">
+        <button id="shuffle" type="button" aria-label="خلط"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+        <button id="prev" type="button" aria-label="اللي قبل"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button id="play" class="play" type="button" aria-label="شغل"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path id="play-ico" d="M8 5v14l11-7z"/></svg></button>
+        <button id="next" type="button" aria-label="اللي بعد"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+        <button id="repeat" type="button" aria-label="عاود"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
+      </div>
+      <div class="playlist">
+        ${D.tracks.map((tr, i) => `<button class="track ${i === state.player.track ? "on" : ""}" data-track="${i}" type="button">
+          <span class="n num">${i + 1}</span>
+          <span class="t"><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></span>
+          <span class="d">♫</span>
+        </button>`).join("")}
+      </div>
+      <audio id="audio" preload="metadata" src="${t.file}"></audio>
+    </section>
+    ${footerNote()}`;
+  }
+
+  function footerNote() {
+    return `<div class="footer-note">
+      الصور من Pexels (رخصة مجانية). الموسيقى: Kevin MacLeod — CC BY 4.0، من incompetech.com.<br>
+      المعلومات هنا إرشادية وماشي نصيحة طبية. إلا كان عندك إصابة، سول شي مدرب ولا طبيب.
+    </div>`;
+  }
+
+  /* ---------------- bindings ---------------- */
+  let audioEl = null;
+
+  function bindView() {
+    // muscle cards / nav links handled by hash
+    $$(".machine-head").forEach((b) => {
+      b.addEventListener("click", () => {
+        const card = b.closest(".machine");
+        const open = card.classList.toggle("open");
+        b.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+    });
+
+    const add = $("#add-session");
+    if (add) add.addEventListener("click", () => sessionSheet());
+
+    $$("[data-edit]").forEach((b) => b.addEventListener("click", () => sessionSheet(b.getAttribute("data-edit"))));
+    $$("[data-del]").forEach((b) => b.addEventListener("click", () => {
+      const id = b.getAttribute("data-del");
+      state.sessions = state.sessions.filter((s) => s.id !== id);
+      save(); route(); toast("تحيدت الحصة");
+    }));
+    $$("[data-go-muscle]").forEach((b) => b.addEventListener("click", () => { location.hash = "#muscle/" + b.getAttribute("data-go-muscle"); }));
+
+    const tg = $("#toggle-notify");
+    if (tg) tg.addEventListener("click", async () => {
+      if (state.settings.notify) { state.settings.notify = false; save(); route(); toast("الإشعارات مطفية"); }
+      else { const ok = await enableNotifications(); route(); if (ok) setTimeout(() => showNotification("قاعة", "هاكا غادي يبان الإشعار ديال الحصة."), 900); }
+    });
+    const tn = $("#test-notify");
+    if (tn) tn.addEventListener("click", async () => {
+      if (!state.settings.notify) { const ok = await enableNotifications(); if (!ok) return; route(); }
+      const n = nextSession();
+      const mu = n ? muscleById(n.session.muscle) : null;
+      showNotification("وقت الحصة 💪", (mu ? mu.ar : "حصة") + " — " + (n ? n.session.time : "18:30"));
+      toast("صيفطنا إشعار تجريبي");
+    });
+    const ics = $("#export-ics");
+    if (ics) ics.addEventListener("click", exportICS);
+
+    $$("[data-food]").forEach((b) => b.addEventListener("click", () => {
+      const f = b.getAttribute("data-food");
+      $$("[data-food]").forEach((x) => x.classList.toggle("on", x === b));
+      const grid = $("#food-grid");
+      if (!grid) return;
+      const list = f === "all" ? D.recipes : D.recipes.filter((r) => r.type === f);
+      grid.innerHTML = list.map(recipeCard).join("");
+      bindRecipes();
+    }));
+    bindRecipes();
+
+    if ($("#player")) bindPlayer();
+  }
+
+  function bindRecipes() {
+    $$("[data-recipe]").forEach((b) => b.addEventListener("click", () => recipeSheet(b.getAttribute("data-recipe"))));
+  }
+
+  function afterMuscle(id) {
+    const canvas = $("#body3d");
+    if (!canvas) return;
+    if (window.Body3D && !canvas.dataset.init) {
+      const ok = window.Body3D.init(canvas, id);
+      canvas.dataset.init = "1";
+      if (!ok) canvas.parentElement.innerHTML = '<div style="padding:30px;text-align:center;color:var(--muted);font-size:12px">3D ما خدمش فهاد المتصفح</div>';
+    } else if (window.Body3D) {
+      window.Body3D.highlight(id);
+    }
+  }
+
+  function afterMusic() {
+    const audio = $("#audio");
+    if (!audio) return;
+    audioEl = audio;
+    const t = D.tracks[state.player.track] || D.tracks[0];
+    audio.currentTime = 0;
+    const bar = $("#bar"), fill = $("#fill"), cur = $("#t-cur"), dur = $("#t-dur");
+    const fmt = (s) => {
+      s = Math.max(0, Math.floor(s || 0));
+      return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    };
+    audio.addEventListener("loadedmetadata", () => { dur.textContent = fmt(audio.duration); });
+    audio.addEventListener("timeupdate", () => {
+      if (!audio.duration) return;
+      fill.style.width = (audio.currentTime / audio.duration * 100) + "%";
+      cur.textContent = fmt(audio.currentTime);
+      state.player.time = audio.currentTime;
+    });
+    audio.addEventListener("ended", () => {
+      if (state.player.repeat) { audio.currentTime = 0; audio.play(); return; }
+      nextTrack();
+    });
+    const play = $("#play");
+    const setIcon = (playing) => {
+      $("#play-ico").setAttribute("d", playing ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z");
+      $("#player").classList.toggle("playing", playing);
+      play.setAttribute("aria-label", playing ? "وقف" : "شغل");
+    };
+    play.addEventListener("click", () => {
+      if (audio.paused) audio.play().then(() => setIcon(true)).catch(() => toast("المتصفح منع التشغيل. عاود كليكي."));
+      else { audio.pause(); setIcon(false); }
+    });
+    bar.addEventListener("click", (e) => {
+      const r = bar.getBoundingClientRect();
+      const ratio = (e.clientX - r.left) / r.width;
+      if (audio.duration) audio.currentTime = Math.max(0, Math.min(audio.duration, ratio * audio.duration));
+    });
+    $("#next").addEventListener("click", () => nextTrack());
+    $("#prev").addEventListener("click", () => {
+      if (audio.currentTime > 4) { audio.currentTime = 0; return; }
+      prevTrack();
+    });
+    const sh = $("#shuffle"), rp = $("#repeat");
+    sh.classList.toggle("on", !!state.player.shuffle);
+    rp.classList.toggle("on", !!state.player.repeat);
+    sh.addEventListener("click", () => { state.player.shuffle = !state.player.shuffle; sh.classList.toggle("on", state.player.shuffle); save(); });
+    rp.addEventListener("click", () => { state.player.repeat = !state.player.repeat; rp.classList.toggle("on", state.player.repeat); save(); });
+    $$("[data-track]").forEach((b) => b.addEventListener("click", () => {
+      state.player.track = parseInt(b.getAttribute("data-track"), 10);
+      save();
+      route();
+      setTimeout(() => {
+        const a = $("#audio");
+        if (a) a.play().then(() => { $("#play-ico").setAttribute("d", "M7 5h4v14H7zM13 5h4v14h-4z"); $("#player").classList.add("playing"); }).catch(() => {});
+      }, 120);
+    }));
+    audio.addEventListener("play", () => setIcon(true));
+    audio.addEventListener("pause", () => setIcon(false));
+  }
+
+  function nextTrack() {
+    const n = D.tracks.length;
+    let i = state.player.track;
+    if (state.player.shuffle) { let r = i; while (r === i && n > 1) r = Math.floor(Math.random() * n); i = r; }
+    else i = (i + 1) % n;
+    state.player.track = i; save(); route();
+    setTimeout(() => { const a = $("#audio"); if (a) a.play().catch(() => {}); }, 150);
+  }
+  function prevTrack() {
+    const n = D.tracks.length;
+    state.player.track = (state.player.track - 1 + n) % n;
+    save(); route();
+    setTimeout(() => { const a = $("#audio"); if (a) a.play().catch(() => {}); }, 150);
+  }
+
+  /* ---------------- sheets ---------------- */
+  function openSheet(title, html) {
+    $("#sheet-title").textContent = title;
+    $("#sheet-body").innerHTML = html;
+    $("#sheet").hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeSheet() {
+    $("#sheet").hidden = true;
+    document.body.style.overflow = "";
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-close]")) closeSheet();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+
+  function recipeSheet(id) {
+    const r = D.recipes.filter((x) => x.id === id)[0];
+    if (!r) return;
+    openSheet(r.name, `
+      <img src="${r.img}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-bottom:14px">
+      <div class="chips"><span class="pill green">${r.type === "pre" ? "قبل الحصة" : "بعد الحصة"}</span><span class="pill">${esc(r.when)}</span></div>
+      <div class="macros" style="border:0;padding:0;margin:6px 0 14px"><span><b class="num">${r.kcal}</b> kcal</span><span>بروتين <b class="num">${r.protein}g</b></span><span>كارب <b class="num">${r.carbs}g</b></span><span>دهون <b class="num">${r.fat}g</b></span></div>
+      <div class="field"><label>المكونات</label><div class="ingredients">${r.ingredients.map((i) => `<span>${esc(i)}</span>`).join("")}</div></div>
+      <div class="field"><label>كيفاش تحضّرها</label><ol class="steps">${r.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></div>
+      <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>${esc(r.tip)}</span></div>
+    `);
+  }
+
+  function sessionSheet(editId) {
+    const s = editId ? state.sessions.filter((x) => x.id === editId)[0] : null;
+    const day = s ? s.day : new Date().getDay();
+    const time = s ? s.time : "18:30";
+    const muscle = s ? s.muscle : "chest";
+    openSheet(s ? "بدّل الحصة" : "حصة جديدة", `
+      <div class="field"><label>النهار</label>
+        <div class="picker" id="pick-day">${D.daysShort.map((d, i) => `<button type="button" data-day="${i}" class="${i === day ? "on" : ""}">${d}</button>`).join("")}</div>
+      </div>
+      <div class="field"><label>الوقت</label><input type="time" id="pick-time" value="${esc(time)}"></div>
+      <div class="field"><label>العضلة</label>
+        <div class="picker" id="pick-muscle">${D.muscles.map((m) => `<button type="button" data-muscle="${m.id}" class="${m.id === muscle ? "on" : ""}">${esc(m.ar)}</button>`).join("")}</div>
+      </div>
+      <button class="btn btn-primary" id="save-session" type="button">${s ? "حفظ" : "زيد الحصة"}</button>
+    `);
+    let d = day, mu = muscle;
+    $$("#pick-day button").forEach((b) => b.addEventListener("click", () => {
+      d = parseInt(b.getAttribute("data-day"), 10);
+      $$("#pick-day button").forEach((x) => x.classList.toggle("on", x === b));
+    }));
+    $$("#pick-muscle button").forEach((b) => b.addEventListener("click", () => {
+      mu = b.getAttribute("data-muscle");
+      $$("#pick-muscle button").forEach((x) => x.classList.toggle("on", x === b));
+    }));
+    $("#save-session").addEventListener("click", () => {
+      const t = $("#pick-time").value || "18:30";
+      if (s) {
+        s.day = d; s.time = t; s.muscle = mu; delete s.example;
+      } else {
+        state.sessions.push({ id: "s" + Date.now(), day: d, time: t, muscle: mu });
+      }
+      save(); closeSheet(); route();
+      toast("تسجلت الحصة");
+      if (state.settings.notify) {
+        const n = nextSession();
+        if (n && n.mins <= 60) toast("الحصة قريبة: " + n.mins + " دقيقة");
+      }
+    });
+  }
+
+  function profileSheet() {
+    const p = state.profile || {};
+    openSheet("الحساب", `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <div style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#2bff9b,#0a3b2a);display:grid;place-items:center;font-weight:800">${p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((p.name || "أ").slice(0, 1))}</div>
+        <div><b style="font-size:15px">${esc(p.name || "رياضي")}</b><div style="color:var(--muted);font-size:12px">${esc(p.email || (state.local ? "حساب محلي فهاد التيليفون" : ""))}</div></div>
+      </div>
+      <div class="switch"><div><b>الإشعارات</b><span>${state.settings.notify ? "مفعّلة" : "مطفية"}</span></div><button class="toggle ${state.settings.notify ? "on" : ""}" id="p-notify" type="button"></button></div>
+      <button class="btn btn-ghost btn-sm" id="p-ics" type="button" style="width:100%">تصدير الحصص للتقويم</button>
+      <button class="btn btn-ghost btn-sm" id="p-install" type="button" style="width:100%;margin-top:8px">ثبّت التطبيق فالتيليفون</button>
+      <button class="btn btn-ghost btn-sm" id="p-out" type="button" style="width:100%;margin-top:8px;color:#ff9a9a">خروج</button>
+      <p style="color:var(--muted-2);font-size:11px;margin-top:14px;line-height:1.9">البيانات ديالك كتتسجل فهاد التيليفون بوحدو. ما كاين حتى سيرفر كيقراها.</p>
+    `);
+    $("#p-notify").addEventListener("click", async () => {
+      if (state.settings.notify) { state.settings.notify = false; save(); closeSheet(); route(); }
+      else { await enableNotifications(); closeSheet(); route(); }
+    });
+    $("#p-ics").addEventListener("click", exportICS);
+    $("#p-install").addEventListener("click", () => {
+      if (window.__deferredPrompt) {
+        window.__deferredPrompt.prompt();
+        window.__deferredPrompt = null;
+      } else {
+        toast("من قائمة المتصفح: زيد للشاشة الرئيسية");
+      }
+    });
+    $("#p-out").addEventListener("click", async () => {
+      if (fbReady) {
+        try {
+          const m = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+          await m.signOut(fbAuth);
+        } catch (e) {}
+      }
+      state.profile = null; state.local = false; save(); closeSheet(); showAuth();
+    });
+  }
+
+  /* ---------------- ICS ---------------- */
+  function exportICS() {
+    if (!state.sessions.length) { toast("ما كاينش حصص باش نصدّرو"); return; }
+    const pad = (n) => String(n).padStart(2, "0");
+    const stamp = () => {
+      const d = new Date();
+      return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + "T" + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + "00Z";
+    };
+    const dayCode = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+    let ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//QA3A//Gym//AR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:قاعة — الحصص"];
+    state.sessions.forEach((s) => {
+      const mu = muscleById(s.muscle);
+      const [h, m] = s.time.split(":").map(Number);
+      const now = new Date();
+      const diff = (s.day - now.getDay() + 7) % 7;
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff, h, m, 0, 0);
+      const end = new Date(start.getTime() + 75 * 60000);
+      const f = (d) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "T" + pad(d.getHours()) + pad(d.getMinutes()) + "00";
+      ics.push("BEGIN:VEVENT");
+      ics.push("UID:qa3a-" + s.id + "@qa3a");
+      ics.push("DTSTAMP:" + stamp());
+      ics.push("DTSTART:" + f(start));
+      ics.push("DTEND:" + f(end));
+      ics.push("RRULE:FREQ=WEEKLY;BYDAY=" + dayCode[s.day]);
+      ics.push("SUMMARY:قاعة — " + (mu ? mu.ar : "حصة"));
+      ics.push("DESCRIPTION:" + (mu ? mu.fr + " · " + mu.machines.length + " تمرين" : "حصة"));
+      ics.push("BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:بقات 30 دقيقة على الحصة", "END:VALARM");
+      ics.push("END:VEVENT");
+    });
+    ics.push("END:VCALENDAR");
+    const blob = new Blob([ics.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "qa3a-sessions.ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast("تحمّل الملف — حلو باش تزيدو فالتقويم");
+  }
+
+  /* ---------------- boot ---------------- */
+  function boot() {
+    window.addEventListener("hashchange", route);
+    const bell = $("#btn-bell");
+    if (bell) bell.addEventListener("click", () => {
+      $("#bell-dot").hidden = true;
+      location.hash = "#schedule";
+      setTimeout(() => { if (!state.settings.notify) enableNotifications().then(() => route()); }, 300);
+    });
+    const prof = $("#btn-profile");
+    if (prof) prof.addEventListener("click", profileSheet);
+    $("#btn-google").addEventListener("click", googleSignIn);
+    $("#btn-local").addEventListener("click", localSignIn);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__deferredPrompt = e; });
+
+    initFirebase().then((ok) => {
+      if (!ok) {
+        $("#auth-note").textContent = "Google ماشي مفعّل فهاد النسخة دابا. كمّل بلا حساب — كلشي كيتسجل فهاد التيليفون.";
+        $("#btn-google").style.opacity = ".55";
+      }
+      if (!state.profile && /[?&]demo=1/.test(location.search)) localSignIn();
+      else if (!state.profile) showAuth(); else showApp();
+    });
+
+    setInterval(tick, 20000);
+    setTimeout(tick, 1500);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
