@@ -1356,6 +1356,10 @@
       }
       const gb = $("#btn-google");
       if (gb) { gb.disabled = false; gb.style.opacity = ""; }
+      const noteEl = $("#auth-note");
+      if (noteEl && /كنكملو/.test(noteEl.textContent) && !state.profile) {
+        authNote("ما كملش الدخول بحساب Google. عاود جرّب، ولا كمّل بلا حساب.");
+      }
       if (!state.profile && /[?&]demo=1/.test(location.search)) localSignIn();
       else if (state.profile) showApp();
     });
