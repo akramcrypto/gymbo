@@ -102,7 +102,7 @@ function build(gltf) {
 
   model.traverse((o) => {
     if (!o.isMesh) return;
-    const name = o.name || (o.parent && o.parent.name) || "";
+    const name = String(o.name || (o.parent && o.parent.name) || "").replace(/_/g, " ");
     const g = groupOf(name);
     const isMuscle = g !== "";
     o.material = isMuscle ? cold : bones;
