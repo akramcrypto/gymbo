@@ -882,7 +882,7 @@
       <button data-food="snack" type="button">سناك</button>
     </div>
     <div class="grid" id="food-grid">
-      ${pre.map(recipeCard).join("")}${post.map(recipeCard).join("")}
+      ${D.recipes.map(recipeCard).join("")}
     </div>
     <div class="glass" style="padding:16px;margin-top:18px">
       <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>القاعدة البسيطة: قبل الحصة كارب + شوية بروتين، من بعدها بروتين + كارب. الماكروز هنا تقديرية حسب الكمية.</span></div>
