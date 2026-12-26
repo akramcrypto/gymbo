@@ -1,5 +1,5 @@
 /* قاعة — service worker */
-const CACHE = "qa3a-v1";
+const CACHE = "qa3a-v2";
 const CORE = [
   "./", "index.html", "css/style.css", "js/data.js", "js/app.js", "js/body3d.js",
   "js/firebase-config.js", "assets/vendor/three.min.js", "assets/fonts/fonts.css",
@@ -17,8 +17,13 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  if (req.mode === "navigate") {
-    e.respondWith(fetch(req).catch(() => caches.match("index.html")));
+  const networkFirst = req.mode === "navigate" || /\.(?:html|js|css|webmanifest)$/.test(url.pathname);
+  if (networkFirst) {
+    e.respondWith(fetch(req).then((res) => {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+      return res;
+    }).catch(() => caches.match(req).then((hit) => hit || caches.match("index.html"))));
     return;
   }
   e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
