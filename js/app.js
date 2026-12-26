@@ -581,7 +581,7 @@
     const tight = plain.replace(/ou/g, "u");
     return raw + " " + plain + " " + tight;
   }
-  const skel = (w) => String(w || "").toLowerCase().replace(/[aeiouwy0-9]/g, "").replace(/q/g, "k").replace(/c/g, "k").replace(/x/g, "ks");
+  const skel = (w) => String(w || "").toLowerCase().replace(/[aeiouwy0-9]/g, "").replace(/q/g, "k").replace(/c/g, "k").replace(/x/g, "ks").replace(/(.)\1+/g, "$1");
   const fold = (s) => String(s || "").toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\u0600-\u06FF]+/g, " ").trim();
@@ -681,11 +681,10 @@
   function findCard(r) {
     const x = r.x;
     const thumb = x[5] ? "assets/img/ex2/t/" + x[0] + ".webp" : "";
-    return `<article class="machine" data-find="${x[0]}" data-muscle="${x[3]}">
+    return `<article class="machine find-row" data-find="${x[0]}" data-muscle="${x[3]}">
       <button class="machine-head" type="button" aria-expanded="false">
         ${thumb ? `<img class="machine-thumb" src="${thumb}" alt="" loading="lazy" decoding="async">` : `<span class="machine-ico">${iconFor(x[0].length)}</span>`}
-        <span class="machine-titles"><h3>${esc(x[1])}</h3><span>${esc(x[2])}</span></span>
-        <span class="find-tags"><span class="pill">${esc(r.muscle)}</span>${r.tags.map((t) => `<span class="pill green">${EQ_LABEL[t]}</span>`).join("")}</span>
+        <span class="machine-titles"><h3>${esc(x[1])}</h3><span class="find-sub">${esc(x[2])}<em class="pill">${esc(r.muscle)}</em>${r.tags.map((t) => `<em class="pill green">${EQ_LABEL[t]}</em>`).join("")}</span></span>
         <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <div class="machine-body"><div class="machine-inner" data-find-body></div></div>
@@ -1609,7 +1608,7 @@
     const r = D.recipes.filter((x) => x.id === id)[0];
     if (!r) return;
     openSheet(r.name, `
-      ${r.img ? `<img src="${r.img}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-bottom:6px">` : ""}
+      ${r.img ? `<img class="dish-photo" src="${r.img}" alt="">` : ""}
       ${r.credit ? `<p class="img-credit">صورة: <a href="${esc(r.credit.page)}" target="_blank" rel="noopener">${esc(r.credit.author)}</a> · ${esc(r.credit.license)} · Wikimedia Commons</p>` : ""}
       <div class="chips"><span class="pill green">${foodLabel(r.type)}</span><span class="pill">${esc(r.when)}</span></div>
       <div class="macros" style="border:0;padding:0;margin:6px 0 14px"><span><b class="num">${r.kcal}</b> kcal</span><span>بروتين <b class="num">${r.protein}g</b></span><span>كارب <b class="num">${r.carbs}g</b></span><span>دهون <b class="num">${r.fat}g</b></span></div>

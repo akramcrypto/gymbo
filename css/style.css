@@ -238,7 +238,7 @@ img{display:block;max-width:100%}
 .recipe{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;border:1px solid var(--stroke);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));transition:.3s;text-align:right;width:100%}
 .recipe:hover{transform:translateY(-3px);border-color:rgba(125,57,235,.35)}
 .recipe-img{position:relative;aspect-ratio:16/10;overflow:hidden}
-.recipe-img img{width:100%;height:100%;object-fit:cover;filter:brightness(.85) saturate(.9);transition:transform .5s}
+.recipe-img img{width:100%;height:100%;object-fit:cover;filter:saturate(1.06) contrast(1.05) brightness(1.01);transition:transform .5s}
 .recipe:hover .recipe-img img{transform:scale(1.05)}
 .recipe-img .tag{position:absolute;top:10px;right:10px;font-size:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px)}
 .recipe-img .tag.pre{color:#cbb6ff;border-color:rgba(125,57,235,.4)}
@@ -405,3 +405,26 @@ body.resting{padding-bottom:calc(var(--nav-h) + 74px + env(safe-area-inset-botto
 .find-note{margin:0 4px 14px;color:var(--muted-2);font-size:11px;line-height:1.75}
 .find-tags{display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:46%}
 .find-tags .pill{font-size:9.5px;padding:2px 7px}
+
+/* ===== finder density + readable note ===== */
+.find-note{margin:2px 4px 14px;color:var(--muted);font-size:12.5px;line-height:1.9;max-width:62ch;text-wrap:pretty}
+.find-row .machine-head{padding:8px 12px;gap:10px;align-items:center}
+.find-row .machine-thumb{width:34px;height:34px;flex:0 0 34px;border-radius:10px}
+.find-row .machine-ico{width:34px;height:34px;flex:0 0 34px;border-radius:10px}
+.find-row .machine-titles h3{font-size:14px;line-height:1.35;margin:0}
+.find-sub{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:3px;font-family:var(--font-lat);font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted-2)}
+.find-sub .pill{font-family:var(--font-ar);font-size:9.5px;letter-spacing:0;text-transform:none;padding:1px 7px;font-weight:600}
+.find-row .chev{flex:0 0 18px}
+
+/* ===== one photo system: scrim, normalisation, title on darkness ===== */
+.recipe-img::after{content:"";position:absolute;inset:auto 0 0 0;height:64%;background:linear-gradient(180deg,rgba(5,5,9,0) 0%,rgba(5,5,9,.34) 44%,rgba(5,5,9,.78) 76%,rgba(5,5,9,.96) 100%);pointer-events:none;z-index:1}
+.recipe-img:has(.recipe-art)::after{opacity:.35}
+.recipe-img .tag{z-index:2}
+.recipe-body{position:relative;margin-top:-26px;padding-top:20px;z-index:2;background:linear-gradient(180deg,rgba(6,6,10,0) 0%,rgba(6,6,10,.62) 45%,rgba(6,6,10,.92) 100%)}
+.recipe:hover .recipe-body{background:linear-gradient(180deg,rgba(6,6,10,0) 0%,rgba(6,6,10,.62) 45%,rgba(6,6,10,.92) 100%)}
+.recipe-body h3{text-shadow:0 1px 12px rgba(0,0,0,.65)}
+.recipe-art{position:relative;z-index:0}
+/* the same normalisation wherever a dish photo is shown bigger */
+.sheet .dish-photo{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-bottom:6px;filter:saturate(1.06) contrast(1.05) brightness(1.01)}
+.img-credit{margin:0 0 12px;font-size:11.5px;color:var(--muted);line-height:1.65}
+.img-credit a{color:#d9d9e4;text-decoration:underline;text-underline-offset:2px}
