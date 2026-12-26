@@ -9,7 +9,9 @@
  */
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
-import webpush from "web-push";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const webpush = require("web-push");
 
 const sa = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!sa) {
@@ -88,6 +90,7 @@ async function main() {
       }
     }
   }
+  console.log("firestore read ok: push_subs docs =", snap.size);
   console.log(JSON.stringify({ subs: snap.size, sent, skipped, dead }));
 }
 
