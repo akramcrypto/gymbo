@@ -451,7 +451,7 @@
     else if (page === "schedule") { view.innerHTML = viewSchedule(); }
     else if (page === "food") { view.innerHTML = viewFood(); }
     else if (page === "music") { view.innerHTML = viewMusic(); afterMusic(); }
-    else if (page === "muscles") { view.innerHTML = viewMuscles(); }
+    else if (page === "muscles") { view.innerHTML = viewMuscles(); afterFind(); }
     else { view.innerHTML = viewHome(); paintNext(); }
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
     bindView();
@@ -553,12 +553,224 @@
     </a>`;
   }
 
+  /* ---------------- exercise finder ---------------- */
+  const EQ_LABEL = { all: "كلشي", bar: "بار", db: "ألطير", machine: "ماشين", cable: "كابل", bw: "وزن الجسم" };
+  const EQ_PARTS = {
+    "بار": ["bar"], "تي بار": ["bar"], "باراليل": ["bar"], "بار عريض": ["bar"], "بار ديال التراكسيون": ["bar"],
+    "ألطير": ["db"], "دوم": ["db"],
+    "ماشين": ["machine"], "ماشين فراشة": ["machine"], "ماشين ديفلوپي": ["machine"], "ماشين صدر": ["machine"],
+    "سميث": ["machine"], "پلاكة": ["machine"], "جهاز هايبر": ["machine"],
+    "كابل": ["cable"], "في بار": ["cable"],
+    "وزن الجسم": ["bw"], "فوطة": ["bw"], "وزن": ["bw"]
+  };
+  // one honest exception: flutter kicks are a bodyweight movement done lying on a bench
+  const EQ_EXCEPTIONS = { "0116": ["bw"] };
+
+  const stripAr = (s) => String(s || "")
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ئ/g, "ي").replace(/ؤ/g, "و").replace(/ة/g, "ه");
+
+  const TR = { "ا": "a", "ب": "b", "ت": "t", "ث": "th", "ج": "j", "ح": "h", "خ": "kh", "د": "d", "ذ": "dh",
+    "ر": "r", "ز": "z", "س": "s", "ش": "ch", "ص": "s", "ض": "d", "ط": "t", "ظ": "dh", "ع": "3", "غ": "gh",
+    "ف": "f", "ق": "9", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ه": "h", "و": "w", "ي": "y", "ء": "2" };
+  function latinOf(ar) {
+    const raw = stripAr(ar).split("").map((c) => (TR[c] !== undefined ? TR[c] : c)).join("");
+    const plain = raw.replace(/3/g, "a").replace(/7/g, "h").replace(/9/g, "q").replace(/2/g, "");
+    return raw + " " + plain;
+  }
+  const fold = (s) => String(s || "").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\u0600-\u06FF]+/g, " ").trim();
+
+  const FR_SYN = {
+    "developpe": ["ديفلوپي", "press", "diflupi"],
+    "developpe couche": ["بنش", "bench", "press"],
+    "couche": ["بنش", "bench"],
+    "incline": ["مايل", "incline"],
+    "curl": ["كيرل", "curl"],
+    "tirage": ["سحب", "pull", "tiraj"],
+    "rowing": ["تجديف", "row"],
+    "squat": ["سكوات", "squat"],
+    "presse": ["بريسة", "press"],
+    "souleve": ["ديادليفت", "deadlift"],
+    "terre": ["ديادليفت", "deadlift"],
+    "elevation": ["رفع", "raise"],
+    "elevations": ["رفع", "raise"],
+    "pompes": ["بومپ", "push"],
+    "dips": ["ديپس", "dip"],
+    "fentes": ["لونج", "lunge"],
+    "mollets": ["سمانة", "calf"],
+    "mollet": ["سمانة", "calf"],
+    "abdos": ["بطن", "ab"],
+    "epaules": ["أكتاف", "shoulder"],
+    "epaule": ["أكتاف", "shoulder"],
+    "pectoraux": ["صدر", "chest"],
+    "pectoraux'": ["صدر", "chest"],
+    "dos": ["ظهر", "back"],
+    "jambes": ["رجل", "leg"],
+    "jambe": ["رجل", "leg"],
+    "bras": ["ذراع", "arm"],
+    "extension": ["تمديد", "extension"],
+    "flexion": ["ثني", "flexion"],
+    "halteres": ["ألطير", "dumbbell"],
+    "haltere": ["ألطير", "dumbbell"],
+    "barre": ["بار", "barbell"],
+    "poulie": ["كابل", "cable"],
+    "machine": ["ماشين"],
+    "gainage": ["بلانش", "plank"],
+    "planche": ["بلانش", "plank"],
+    "tractions": ["تراكسيون", "pull"],
+    "pompe": ["بومپ", "push"]
+  };
+
+  const FIND = { q: "", eq: "all", shown: 48, index: null, hits: [] };
+
+  function findIndex() {
+    if (FIND.index) return FIND.index;
+    const rows = [];
+    Object.keys(CAT.byMuscle).forEach((mid) => {
+      const mu = muscleById(mid);
+      (CAT.byMuscle[mid] || []).forEach((x) => {
+        const tags = EQ_EXCEPTIONS[x[0]] || [];
+        if (!tags.length) {
+          String(x[4] || "").split("،").forEach((part) => {
+            (EQ_PARTS[part.trim()] || []).forEach((t) => { if (tags.indexOf(t) < 0) tags.push(t); });
+          });
+        }
+        rows.push({
+          x: x,
+          tags: tags,
+          muscle: mu ? mu.ar : "",
+          blob: fold([x[1], x[2], latinOf(x[1]), mu ? mu.ar : "", mu ? mu.fr : ""].join(" "))
+        });
+      });
+    });
+    FIND.index = rows;
+    return rows;
+  }
+
+  function findTokens(q) {
+    const words = fold(q).split(" ").filter(Boolean);
+    return words.map((w) => {
+      const out = [w];
+      if (FR_SYN[w]) FR_SYN[w].forEach((s) => out.push(fold(s)));
+      if (w.length > 3 && /^[a-z]+$/.test(w)) {
+        // a Latin fragment should also catch the Arabic name written in Latin
+        out.push(w);
+      }
+      return out;
+    });
+  }
+
+  function findRun() {
+    const rows = findIndex();
+    const toks = findTokens(FIND.q);
+    FIND.hits = rows.filter((r) => {
+      if (FIND.eq !== "all" && r.tags.indexOf(FIND.eq) < 0) return false;
+      if (!toks.length) return true;
+      return toks.every((alts) => alts.some((t) => t && r.blob.indexOf(t) >= 0));
+    });
+  }
+
+  function findCard(r) {
+    const x = r.x;
+    const thumb = x[5] ? "assets/img/ex2/t/" + x[0] + ".webp" : "";
+    return `<article class="machine" data-find="${x[0]}" data-muscle="${x[3]}">
+      <button class="machine-head" type="button" aria-expanded="false">
+        ${thumb ? `<img class="machine-thumb" src="${thumb}" alt="" loading="lazy" decoding="async">` : `<span class="machine-ico">${iconFor(x[0].length)}</span>`}
+        <span class="machine-titles"><h3>${esc(x[1])}</h3><span>${esc(x[2])}</span></span>
+        <span class="find-tags"><span class="pill">${esc(r.muscle)}</span>${r.tags.map((t) => `<span class="pill green">${EQ_LABEL[t]}</span>`).join("")}</span>
+        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="machine-body"><div class="machine-inner" data-find-body></div></div>
+    </article>`;
+  }
+
+  function paintFind() {
+    findRun();
+    const box = $("#find-results");
+    if (!box) return;
+    const n = FIND.hits.length;
+    const cEl = $("#find-count");
+    if (cEl) cEl.textContent = n === 1 ? "تمرين وحد" : n + " تمرين";
+    if (!n) {
+      box.innerHTML = '<div class="empty"><b>ما لقيناش تمرين بهاد الاسم</b>جرّب كلمة أخرى، ولا حيّد الفيلتر.</div>';
+      return;
+    }
+    box.innerHTML = FIND.hits.slice(0, FIND.shown).map(findCard).join("") +
+      (n > FIND.shown ? `<button class="btn btn-ghost btn-sm" type="button" id="find-more" style="width:100%">زيد ${Math.min(48, n - FIND.shown)} آخرين</button>` : "");
+    bindFind();
+  }
+
+  function bindFind() {
+    $$("#find-results .machine-head").forEach((b) => {
+      b.addEventListener("click", () => {
+        const card = b.closest(".machine");
+        const open = card.classList.toggle("open");
+        b.setAttribute("aria-expanded", open ? "true" : "false");
+        const box = card.querySelector("[data-find-body]");
+        if (!open || !box || box.dataset.ready) return;
+        const id = card.getAttribute("data-find");
+        const mid = card.getAttribute("data-muscle");
+        box.innerHTML = '<div class="ex-skel">كنحمّلو…</div>';
+        loadDetail(mid).then((det) => {
+          const d = det[id] || [];
+          const steps = d[0] || [];
+          const tip = d[1] || "";
+          const row = findIndex().filter((r) => r.x[0] === id)[0];
+          const img = row && row.x[5] ? "assets/img/ex2/" + id + ".webp" : "";
+          box.innerHTML = (img ? `<button class="ex-photo" type="button" data-ex="${img}" data-ex-name="${esc(row.x[1])}" aria-label="كبّر الصورة"><img src="${img}" alt="صورة توضيحية" loading="lazy" decoding="async"><span class="ex-zoom">⤢</span></button>` : "")
+            + (row && row.tags.length ? `<div class="chips">${row.tags.map((t) => `<span class="pill green">${EQ_LABEL[t]}</span>`).join("")}</div>` : "")
+            + `<ol class="steps">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>`
+            + (tip ? `<div class="tip"><span>${esc(tip)}</span></div>` : "");
+          box.dataset.ready = "1";
+          bindPhotos();
+        }).catch(() => { box.innerHTML = '<p class="ex-missing">ما قدرناش نحمّلو الشرح.</p>'; });
+      });
+    });
+    const more = $("#find-more");
+    if (more) more.addEventListener("click", () => { FIND.shown += 48; paintFind(); });
+  }
+
+  function afterFind() {
+    const input = $("#find-q");
+    if (input) {
+      input.addEventListener("input", () => { FIND.q = input.value; FIND.shown = 48; paintFind(); });
+    }
+    $$("[data-eq]").forEach((b) => b.addEventListener("click", () => {
+      FIND.eq = b.getAttribute("data-eq");
+      $$("[data-eq]").forEach((x) => x.classList.toggle("on", x === b));
+      FIND.shown = 48;
+      paintFind();
+    }));
+    Promise.all([loadCatalog()]).then(() => { FIND.index = null; paintFind(); }).catch(() => {});
+  }
+
   function viewMuscles() {
     return `
     <div class="section-head" style="margin-top:6px">
       <div><span class="eyebrow">العضلات</span><h2>اختار العضلة</h2><p>كل عضلة فيها الماكينات والتقنيات الصحيحة</p></div>
     </div>
     <div class="grid">${D.muscles.map(muscleCard).join("")}</div>
+    <div class="section-head" style="margin-top:22px">
+      <div><span class="eyebrow">لوحة التمارين</span><h2>قلّب على تمرين</h2><p id="find-count">291 تمرين</p></div>
+    </div>
+    <div class="find">
+      <div class="find-box">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="find-q" type="search" placeholder="سمّ التمرين: بالعربية، بالفرنسية، ولا بحروف لاتينية" aria-label="قلّب على تمرين" autocomplete="off">
+      </div>
+      <div class="segmented find-eq" role="group" aria-label="الأدوات">
+        <button class="on" data-eq="all" type="button">كلشي</button>
+        <button data-eq="bar" type="button">بار</button>
+        <button data-eq="db" type="button">ألطير</button>
+        <button data-eq="machine" type="button">ماشين</button>
+        <button data-eq="cable" type="button">كابل</button>
+        <button data-eq="bw" type="button">وزن الجسم</button>
+      </div>
+      <p class="find-note">الوسم ديال الأداة كيجي من السمية اللي فالداتا. 12 تمرين ما عندهمش وسم (إلاستيك، بالون، لوح التوازن) — خليناهم بلا وسم على ما نخترعوش واحد.</p>
+      <div id="find-results" class="machines"><div class="ex-skel">كنحمّلو التمارين…</div></div>
+    </div>
     ${footerNote()}`;
   }
 

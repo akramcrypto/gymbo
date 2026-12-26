@@ -393,3 +393,15 @@ img{display:block;max-width:100%}
 .rest-set select{background:rgba(255,255,255,.06);border:1px solid var(--stroke);border-radius:10px;padding:4px 7px;font-size:11.5px;color:#fff}
 .rest-set select:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 body.resting{padding-bottom:calc(var(--nav-h) + 74px + env(safe-area-inset-bottom,0px))}
+
+/* ===== exercise finder ===== */
+.find{margin-top:4px}
+.find-box{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--stroke);background:rgba(255,255,255,.045);color:var(--muted)}
+.find-box svg{flex:0 0 18px;color:var(--violet-text)}
+.find-box input{flex:1;min-width:0;background:none;border:0;outline:none;font-size:14px;color:#fff;font-family:var(--font-ar)}
+.find-box input::placeholder{color:var(--muted-2);font-size:12.5px}
+.find-box:focus-within{border-color:rgba(125,57,235,.45);box-shadow:0 0 0 1px rgba(125,57,235,.25)}
+.find-eq{margin:12px 0 8px;flex-wrap:wrap}
+.find-note{margin:0 4px 14px;color:var(--muted-2);font-size:11px;line-height:1.75}
+.find-tags{display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:46%}
+.find-tags .pill{font-size:9.5px;padding:2px 7px}
