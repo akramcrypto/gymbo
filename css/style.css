@@ -453,6 +453,7 @@ body.resting{padding-bottom:calc(var(--nav-h) + 74px + env(safe-area-inset-botto
 
 /* ===== gymbo mark ===== */
 .brand-mark{width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(198,255,51,.3))}
+.brand-logo{height:26px;width:auto;display:block;filter:drop-shadow(0 0 10px rgba(198,255,51,.16))}
 .brand-word{font-family:var(--font-lat);font-weight:700;font-size:19px;letter-spacing:-.5px;text-transform:lowercase;background:linear-gradient(180deg,#fff,#d8d8e2);-webkit-background-clip:text;background-clip:text;color:transparent}
 .auth-logo img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 0 16px rgba(198,255,51,.35))}
 .auth-title{font-family:var(--font-lat);text-transform:lowercase;letter-spacing:-1.4px}
