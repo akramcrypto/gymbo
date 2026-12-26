@@ -1055,6 +1055,8 @@
 
     // library loads after the first screen is painted, never blocks it
     setTimeout(() => {
+      // warm the 3D model into the service worker cache so a muscle page opens with it ready
+      if ("serviceWorker" in navigator) fetch("assets/model/ecorche.meshopt.glb").catch(() => {});
       loadCatalog().then(() => {
         if (/^#?(home|muscles)?$/.test(location.hash)) route();
       }).catch(() => {});

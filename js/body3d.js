@@ -23,7 +23,7 @@ const COL = {
 };
 
 let renderer = null, scene = null, camera = null, root = null, canvasEl = null;
-let dragging = false, lastX = 0, lastY = 0, spinY = 0, tiltX = 0, dist = 3.5;
+let dragging = false, lastX = 0, lastY = 0, spinY = Math.PI, tiltX = 0, dist = 3.1;
 let started = null, ready = false, current = null, failed = false;
 const parts = []; // {mesh, name, muscle:boolean, group}
 const timings = { load: 0, build: 0 };
@@ -96,9 +96,9 @@ function paint(muscle) {
 function build(gltf) {
   const t0 = performance.now();
   const model = gltf.scene;
-  const bones = new THREE.MeshStandardMaterial({ color: COL.bone, roughness: 1, metalness: 0, transparent: true, opacity: 0.5 });
-  const cold = new THREE.MeshStandardMaterial({ color: COL.muscle, roughness: 0.85, metalness: 0.05 });
-  const hot = new THREE.MeshStandardMaterial({ color: COL.glowLight, emissive: new THREE.Color(COL.glow), emissiveIntensity: 0.85, roughness: 0.5 });
+  const bones = new THREE.MeshStandardMaterial({ color: COL.bone, roughness: 1, metalness: 0, transparent: true, opacity: 0.3 });
+  const cold = new THREE.MeshStandardMaterial({ color: COL.muscle, roughness: 0.9, metalness: 0.02 });
+  const hot = new THREE.MeshStandardMaterial({ color: COL.glowLight, emissive: new THREE.Color(COL.glow), emissiveIntensity: 1.5, roughness: 0.4 });
 
   model.traverse((o) => {
     if (!o.isMesh) return;
@@ -122,7 +122,7 @@ function build(gltf) {
   const box2 = new THREE.Box3().setFromObject(model);
   const size2 = box2.getSize(new THREE.Vector3());
   const center2 = box2.getCenter(new THREE.Vector3());
-  const s = 2.15 / Math.max(size2.x, size2.y, size2.z);
+  const s = 2.35 / Math.max(size2.x, size2.y, size2.z);
   const holder = new THREE.Group();
   model.position.set(-center2.x, -center2.y, -center2.z);
   holder.add(model);
@@ -130,7 +130,7 @@ function build(gltf) {
   root = holder;
   scene.add(root);
 
-  dist = 3.4;
+  dist = 3.1;
   timings.build = Math.round(performance.now() - t0);
   ready = true;
   paint(current);
@@ -169,14 +169,14 @@ function init(canvas, muscle) {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
   camera.position.set(0, 0, dist);
-  scene.add(new THREE.AmbientLight(0xdff7ec, 1.1));
-  const key = new THREE.DirectionalLight(0xffffff, 1.5);
+  scene.add(new THREE.AmbientLight(0xdff7ec, 1.5));
+  const key = new THREE.DirectionalLight(0xffffff, 2.1);
   key.position.set(2.5, 3.5, 4);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x2bff9b, 0.9);
+  const rim = new THREE.DirectionalLight(0x2bff9b, 1.1);
   rim.position.set(-3, 1.5, -2.5);
   scene.add(rim);
-  const fill = new THREE.DirectionalLight(0x88aaff, 0.35);
+  const fill = new THREE.DirectionalLight(0x88aaff, 0.6);
   fill.position.set(-2, -1, 2);
   scene.add(fill);
 
