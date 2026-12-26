@@ -572,12 +572,16 @@
 
   const TR = { "ا": "a", "ب": "b", "ت": "t", "ث": "th", "ج": "j", "ح": "h", "خ": "kh", "د": "d", "ذ": "dh",
     "ر": "r", "ز": "z", "س": "s", "ش": "ch", "ص": "s", "ض": "d", "ط": "t", "ظ": "dh", "ع": "3", "غ": "gh",
-    "ف": "f", "ق": "9", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ه": "h", "و": "w", "ي": "y", "ء": "2" };
+    "ف": "f", "ق": "9", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ه": "h", "و": "ou", "ي": "i", "ء": "2",
+    "پ": "p", "چ": "ch", "گ": "g", "ڤ": "v" };
+  // a search box has to survive how people actually type: diflupi, difloupi, diflwpi
   function latinOf(ar) {
     const raw = stripAr(ar).split("").map((c) => (TR[c] !== undefined ? TR[c] : c)).join("");
     const plain = raw.replace(/3/g, "a").replace(/7/g, "h").replace(/9/g, "q").replace(/2/g, "");
-    return raw + " " + plain;
+    const tight = plain.replace(/ou/g, "u");
+    return raw + " " + plain + " " + tight;
   }
+  const skel = (w) => String(w || "").toLowerCase().replace(/[aeiou0-9]/g, "").replace(/q/g, "k").replace(/c/g, "k").replace(/x/g, "ks");
   const fold = (s) => String(s || "").toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\u0600-\u06FF]+/g, " ").trim();
@@ -637,12 +641,9 @@
             (EQ_PARTS[part.trim()] || []).forEach((t) => { if (tags.indexOf(t) < 0) tags.push(t); });
           });
         }
-        rows.push({
-          x: x,
-          tags: tags,
-          muscle: mu ? mu.ar : "",
-          blob: fold([x[1], x[2], latinOf(x[1]), mu ? mu.ar : "", mu ? mu.fr : ""].join(" "))
-        });
+        const blob = fold([x[1], x[2], latinOf(x[1]), mu ? mu.ar : "", mu ? mu.fr : ""].join(" "));
+        const skels = blob.split(" ").map(skel).filter((w) => w.length > 1);
+        rows.push({ x: x, tags: tags, muscle: mu ? mu.ar : "", blob: blob, skel: " " + skels.join(" ") + " " });
       });
     });
     FIND.index = rows;
@@ -668,7 +669,12 @@
     FIND.hits = rows.filter((r) => {
       if (FIND.eq !== "all" && r.tags.indexOf(FIND.eq) < 0) return false;
       if (!toks.length) return true;
-      return toks.every((alts) => alts.some((t) => t && r.blob.indexOf(t) >= 0));
+      return toks.every((alts) => alts.some((t) => {
+        if (!t) return false;
+        if (r.blob.indexOf(t) >= 0) return true;
+        const sk = skel(t);
+        return sk.length > 1 && r.skel.indexOf(" " + sk + " ") >= 0;
+      }));
     });
   }
 

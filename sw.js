@@ -1,5 +1,5 @@
 /* قاعة — service worker */
-const CACHE = "qa3a-v45";
+const CACHE = "qa3a-v46";
 const CORE = [
   "./", "index.html", "css/style.css", "js/data.js", "js/app.js", "js/body3d.js", "js/body3d-legacy.js", "assets/model/structures.json",
   "js/firebase-config.js", "assets/vendor/three.min.js", "assets/fonts/fonts.css",
