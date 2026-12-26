@@ -1542,8 +1542,15 @@
       return;
     }
     const failNote = (el) => {
-      if (!el.parentElement) return;
-      el.parentElement.insertAdjacentHTML("beforeend", '<div class="canvas-fail">3D ما خدمش فهاد المتصفح</div>');
+      const wrap = el.parentElement;
+      if (!wrap || wrap.querySelector(".canvas-fail")) return;
+      const mm = D.muscles.filter((x) => x.id === id)[0] || {};
+      const hint = wrap.querySelector(".canvas-hint");
+      if (hint) hint.remove();
+      if (el.id === "body3d") el.remove();
+      wrap.insertAdjacentHTML("beforeend",
+        `<img class="canvas-photo" src="${mm.img || "assets/img/chest.jpg"}" alt="${esc(mm.ar || "")}">` +
+        '<div class="canvas-fail">الجسم 3D ما خدمش فهاد المتصفح · هادي صورة العضلة، والتمارين كلها كتخدم عادي</div>');
     };
     const use = (B) => {
       const c = $("#body3d");
