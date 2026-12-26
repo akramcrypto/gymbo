@@ -109,7 +109,7 @@
     } else {
       av.removeAttribute("src");
       av.alt = "";
-      av.style.background = "linear-gradient(135deg,#2bff9b,#0a3b2a)";
+      av.style.background = "linear-gradient(135deg,#7d39eb,#2a1160)";
     }
   }
 
@@ -737,7 +737,7 @@
 
   function creditsSheet() {
     openSheet("المصادر والحقوق", `
-      <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل رسمة ديال التمارين من مجموعة Everkinetic، نفس الخط ديال الرسم فكل التمارين. الرخصة CC BY-SA 4.0. بعض الرسومات من <a href="https://exerciseimages.com" target="_blank" rel="noopener" style="color:var(--green)">exerciseimages.com</a> (مجانية مع ذكر المصدر والرابط). الجسم ثلاثي الأبعاد من مشروع ecorche (Charleeh) برخصة CC BY-SA 4.0، مبني على BodyParts3D و Z-Anatomy: <a href="https://github.com/Charleeh/ecorche" target="_blank" rel="noopener" style="color:var(--green)">github.com/Charleeh/ecorche</a>. صور العضلات من Pexels، والموسيقى: Kevin MacLeod (incompetech.com) برخصة CC BY 4.0.</p>
+      <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل رسمة ديال التمارين من مجموعة Everkinetic، نفس الخط ديال الرسم فكل التمارين. الرخصة CC BY-SA 4.0. بعض الرسومات من <a href="https://exerciseimages.com" target="_blank" rel="noopener" style="color:var(--violet-text)">exerciseimages.com</a> (مجانية مع ذكر المصدر والرابط). الجسم ثلاثي الأبعاد من مشروع ecorche (Charleeh) برخصة CC BY-SA 4.0، مبني على BodyParts3D و Z-Anatomy: <a href="https://github.com/Charleeh/ecorche" target="_blank" rel="noopener" style="color:var(--violet-text)">github.com/Charleeh/ecorche</a>. صور العضلات من Pexels، والموسيقى: Kevin MacLeod (incompetech.com) برخصة CC BY 4.0.</p>
       <div id="credits-box"><div class="ex-skel">كنحمّلو…</div></div>
     `);
     fetch("data/credits.json", { cache: "no-cache" })
@@ -750,7 +750,7 @@
         const li = keys.map((k) => `<li><b>${esc(rows[k].t)}</b> — ${esc(j.author)} · ${esc(j.license)}</li>`).join("");
         box.innerHTML = `
           <div class="field"><label>رسومات التمارين (${keys.length})</label><ul class="credits-list">${li}</ul></div>
-          <p style="color:var(--muted-2);font-size:11.5px;line-height:1.9">المصدر: <a href="${esc(j.dataset)}" target="_blank" rel="noopener" style="color:var(--green)">${esc(j.dataset)}</a> · الرخصة: <a href="${esc(j.license_url)}" target="_blank" rel="noopener" style="color:var(--green)">${esc(j.license)}</a></p>`;
+          <p style="color:var(--muted-2);font-size:11.5px;line-height:1.9">المصدر: <a href="${esc(j.dataset)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(j.dataset)}</a> · الرخصة: <a href="${esc(j.license_url)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(j.license)}</a></p>`;
       })
       .catch(() => {
         const box = $("#credits-box");
@@ -1090,7 +1090,7 @@
     const p = state.profile || {};
     openSheet("الحساب", `
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
-        <div style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#2bff9b,#0a3b2a);display:grid;place-items:center;font-weight:800">${p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((p.name || "أ").slice(0, 1))}</div>
+        <div style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#7d39eb,#2a1160);display:grid;place-items:center;font-weight:800">${p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((p.name || "أ").slice(0, 1))}</div>
         <div><b style="font-size:15px">${esc(p.name || "رياضي")}</b><div style="color:var(--muted);font-size:12px">${esc(p.email || (state.local ? "حساب محلي فهاد التيليفون" : ""))}</div></div>
       </div>
       <div class="switch"><div><b>الإشعارات</b><span>${state.settings.notify ? "مفعّلة" : "مطفية"}</span></div><button class="toggle ${state.settings.notify ? "on" : ""}" id="p-notify" type="button"></button></div>

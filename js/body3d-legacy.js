@@ -19,7 +19,7 @@
   function mat(color, emissive) {
     return new THREE.MeshStandardMaterial({
       color: new THREE.Color(color),
-      emissive: new THREE.Color(emissive || "#0e2119"),
+      emissive: new THREE.Color(emissive || "#161622"),
       emissiveIntensity: 0.75,
       roughness: 0.5,
       metalness: 0.18
@@ -44,8 +44,8 @@
 
   function build() {
     root = new THREE.Group();
-    const skin = mat("#465c52", "#0e2119");
-    const deep = mat("#33463d", "#0b1a14");
+    const skin = mat("#4c4c58", "#161622");
+    const deep = mat("#303038", "#101018");
 
     const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 8, 20);
     const sph = (r) => new THREE.SphereGeometry(r, 22, 16);
@@ -97,7 +97,7 @@
     /* stage ring */
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.85, 0.9, 64),
-      new THREE.MeshBasicMaterial({ color: 0x2bff9b, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: 0xc6ff33, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = -0.32;
@@ -121,8 +121,8 @@
       const m = parts[name];
       const base = m.userData.base;
       const isOn = on.indexOf(name) !== -1;
-      m.material.color.copy(isOn ? new THREE.Color("#2bff9b") : base.color);
-      m.material.emissive.copy(isOn ? new THREE.Color("#2bff9b") : base.emissive);
+      m.material.color.copy(isOn ? new THREE.Color("#c6ff33") : base.color);
+      m.material.emissive.copy(isOn ? new THREE.Color("#c6ff33") : base.emissive);
       m.material.emissiveIntensity = isOn ? 1.35 : base.intensity;
       m.material.opacity = isOn ? 1 : (any ? 0.85 : 1);
       m.material.transparent = any;
@@ -143,14 +143,14 @@
     camera.position.set(0, 1.45, 6.4);
     camera.lookAt(0, 1.18, 0);
 
-    scene.add(new THREE.AmbientLight(0xcdeee0, 0.9));
+    scene.add(new THREE.AmbientLight(0xeae6fa, 0.9));
     const key = new THREE.DirectionalLight(0xffffff, 2.3);
     key.position.set(2.6, 4.2, 3.6);
     scene.add(key);
-    const rim = new THREE.PointLight(0x2bff9b, 14, 14);
+    const rim = new THREE.PointLight(0xc6ff33, 14, 14);
     rim.position.set(-3.2, 2.6, -2.4);
     scene.add(rim);
-    const fill = new THREE.PointLight(0x3d8bff, 6, 14);
+    const fill = new THREE.PointLight(0x7d39eb, 7, 14);
     fill.position.set(3.2, 1.1, 2.8);
     scene.add(fill);
 

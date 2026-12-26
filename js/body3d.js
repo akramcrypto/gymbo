@@ -16,10 +16,10 @@ const GROUPS = {
 };
 
 const COL = {
-  bone: 0x1d2622,
-  muscle: 0x53645b,
-  glow: 0x2bff9b,
-  glowLight: 0x8affc4
+  bone: 0x1a1a20,
+  muscle: 0x5a5a66,
+  glow: 0xc6ff33,
+  glowLight: 0xe6ff9c
 };
 
 let renderer = null, scene = null, camera = null, root = null, canvasEl = null;
@@ -113,7 +113,7 @@ function build(gltf) {
   const model = gltf.scene;
   const bones = new THREE.MeshStandardMaterial({ color: COL.bone, roughness: 1, metalness: 0, transparent: true, opacity: 0.3 });
   const cold = new THREE.MeshStandardMaterial({ color: COL.muscle, roughness: 0.9, metalness: 0.02 });
-  const hot = new THREE.MeshStandardMaterial({ color: 0x0e3a28, emissive: new THREE.Color(COL.glow), emissiveIntensity: 0.85, roughness: 0.55, metalness: 0.05 });
+  const hot = new THREE.MeshStandardMaterial({ color: 0x33380a, emissive: new THREE.Color(COL.glow), emissiveIntensity: 0.85, roughness: 0.55, metalness: 0.05 });
 
   model.traverse((o) => {
     if (!o.isMesh) return;
@@ -187,14 +187,14 @@ function init(canvas, muscle) {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
   camera.position.set(0, 0, dist);
-  scene.add(new THREE.AmbientLight(0xdff7ec, 0.9));
+  scene.add(new THREE.AmbientLight(0xf0eefc, 0.9));
   const key = new THREE.DirectionalLight(0xffffff, 1.6);
   key.position.set(2.5, 3.5, 4);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x2bff9b, 0.9);
+  const rim = new THREE.DirectionalLight(0xc6ff33, 0.9);
   rim.position.set(-3, 1.5, -2.5);
   scene.add(rim);
-  const fill = new THREE.DirectionalLight(0x88aaff, 0.45);
+  const fill = new THREE.DirectionalLight(0x9d6eff, 0.5);
   fill.position.set(-2, -1, 2);
   scene.add(fill);
 
