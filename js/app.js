@@ -862,6 +862,28 @@
     }));
     audio.addEventListener("play", () => setIcon(true));
     audio.addEventListener("pause", () => setIcon(false));
+
+    // lock screen / notification controls, so the music keeps going when the screen is off
+    if ("mediaSession" in navigator) {
+      const setMeta = (tr) => {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: tr.title,
+            artist: tr.artist,
+            album: "قاعة",
+            artwork: [{ src: tr.img, sizes: "512x512", type: "image/jpeg" }]
+          });
+        } catch (e) { /* older browsers */ }
+      };
+      setMeta(t);
+      const act = (name, fn) => { try { navigator.mediaSession.setActionHandler(name, fn); } catch (e) {} };
+      act("play", () => { audio.play().catch(() => {}); });
+      act("pause", () => audio.pause());
+      act("nexttrack", () => nextTrack());
+      act("previoustrack", () => prevTrack());
+      act("seekto", (d) => { if (typeof d.seekTime === "number") audio.currentTime = d.seekTime; });
+      audio.addEventListener("ended", () => setMeta(D.tracks[state.player.track] || D.tracks[0]));
+    }
   }
 
   function nextTrack() {
