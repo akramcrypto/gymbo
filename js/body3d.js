@@ -46,6 +46,21 @@ function setSize() {
   camera.updateProjectionMatrix();
 }
 
+function loading(on) {
+  if (!canvasEl || !canvasEl.parentElement) return;
+  let el = canvasEl.parentElement.querySelector('.canvas-load');
+  if (on) {
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'canvas-load';
+      el.textContent = 'كنحمّلو الجسم…';
+      canvasEl.parentElement.appendChild(el);
+    }
+  } else if (el) {
+    el.remove();
+  }
+}
+
 function frame() {
   if (!renderer) return;
   if (root) {
@@ -133,6 +148,7 @@ function build(gltf) {
   dist = 3.1;
   timings.build = Math.round(performance.now() - t0);
   ready = true;
+  loading(false);
   paint(current);
 }
 
@@ -140,7 +156,7 @@ function load() {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const t0 = performance.now();
-  loader.load("assets/model/ecorche.meshopt.glb", (gltf) => {
+  loader.load("assets/model/ecorche-muscles.meshopt.glb", (gltf) => {
     timings.load = Math.round(performance.now() - t0);
     try {
       build(gltf);
@@ -153,6 +169,7 @@ function load() {
 
 function fail() {
   failed = true;
+  loading(false);
   window.dispatchEvent(new CustomEvent("body3d-failed"));
 }
 
@@ -184,6 +201,7 @@ function init(canvas, muscle) {
   window.addEventListener("resize", () => { setSize(); frame(); });
   bindPointer();
   frame();
+  loading(true);
   if (!started) started = load();
   return true;
 }

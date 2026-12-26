@@ -751,6 +751,17 @@
       if (B && B.highlight) B.highlight(id);
       return;
     }
+    const conn = navigator.connection || {};
+    const lightNet = conn.saveData === true || /(^|-)2g$/.test(conn.effectiveType || "");
+    if (lightNet) {
+      const c = $("#body3d");
+      if (c) {
+        const wrap = c.parentElement;
+        c.remove();
+        if (wrap) wrap.insertAdjacentHTML("beforeend", '<div class="canvas-skip">الجسم ثلاثي الأبعاد مطفّي حيت الإنترنت ضعيف. التمارين كلها كتخدم عادي.</div>');
+      }
+      return;
+    }
     const failNote = (el) => {
       if (!el.parentElement) return;
       el.parentElement.insertAdjacentHTML("beforeend", '<div class="canvas-fail">3D ما خدمش فهاد المتصفح</div>');
