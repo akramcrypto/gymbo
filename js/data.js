@@ -67,34 +67,10 @@ window.DATA = {
   ],
   "recipes": [
     {
-      "id": "r1",
-      "type": "pre",
-      "name": "شوفان بالموز والعسل",
-      "img": "assets/img/pre-oats.jpg",
-      "when": "قبل الحصة بساعتين",
-      "kcal": 380,
-      "protein": 14,
-      "carbs": 58,
-      "fat": 9,
-      "ingredients": [
-        "60 غ شوفان",
-        "حليب ولا ماء",
-        "موزة",
-        "ملعقة عسل",
-        "قرفة"
-      ],
-      "steps": [
-        "طيَّب الشوفان فالحليب 4 دقايق.",
-        "زيد الموز مقطّع والعسل والقرفة.",
-        "خليه 10 دقايق يرتاح قبل ما تاكل."
-      ],
-      "tip": "الكارب المعقّد كيعطيك الطاقة على طول الحصة."
-    },
-    {
       "id": "r2",
       "type": "pre",
       "name": "خبز كامل، بيض وأفوكادو",
-      "img": "assets/img/pre-eggs.jpg",
+      "img": "assets/img/rec/r2.webp",
       "when": "قبل الحصة بساعة ونص",
       "kcal": 420,
       "protein": 20,
@@ -112,37 +88,19 @@ window.DATA = {
         "حمّص الخبز وحط الأفوكادو.",
         "زيد البيض والفلفل."
       ],
-      "tip": "الدهون الصحية كتعطي طاقة طويلة، ولكن ما تكثرش منها قبل الحصة."
-    },
-    {
-      "id": "r3",
-      "type": "pre",
-      "name": "سموذي التمر والحليب",
-      "img": "assets/img/pre-smoothie.jpg",
-      "when": "قبل الحصة بساعة",
-      "kcal": 290,
-      "protein": 12,
-      "carbs": 45,
-      "fat": 6,
-      "ingredients": [
-        "3 حبات تمر",
-        "كاس حليب",
-        "ملعقة شوفان",
-        "موزة صغيرة",
-        "قرفة"
-      ],
-      "steps": [
-        "خلّط كلشي فالخلاط.",
-        "إلا كان خفيف بزاف، زيد شوفان.",
-        "شربو 45 دقيقة قبل الحصة."
-      ],
-      "tip": "سريع وساهل إلا كنت خارج الدار."
+      "tip": "الدهون الصحية كتعطي طاقة طويلة، ولكن ما تكثرش منها قبل الحصة.",
+      "credit": {
+        "title": "Avocado toast with eggs (28508171495).jpg",
+        "author": "Luca Nebuloni from Milan, Italy",
+        "license": "CC BY 2.0",
+        "page": "https://commons.wikimedia.org/wiki/File:Avocado_toast_with_eggs_(28508171495).jpg"
+      }
     },
     {
       "id": "r4",
       "type": "pre",
       "name": "شوفان بالتوت واللوز",
-      "img": "assets/img/pre-berries.jpg",
+      "img": "assets/img/rec/r4.webp",
       "when": "قبل الحصة بساعتين",
       "kcal": 350,
       "protein": 13,
@@ -160,61 +118,19 @@ window.DATA = {
         "زيد التوت واللوز فوق.",
         "خليه فالثلاجة overnight ولا كول دغيا."
       ],
-      "tip": "التوت فيه مضادات أكسدة، والزبادي كيسهل الهضم."
-    },
-    {
-      "id": "r5",
-      "type": "pre",
-      "name": "بيض بالخبز والجبن",
-      "img": "assets/img/pre-flatbread.jpg",
-      "when": "قبل الحصة بساعة ونص",
-      "kcal": 400,
-      "protein": 22,
-      "carbs": 35,
-      "fat": 18,
-      "ingredients": [
-        "3 بيضات",
-        "خبز كامل",
-        "شوية جبن",
-        "طماطم",
-        "زعتر"
-      ],
-      "steps": [
-        "اقلي البيض مع الطماطم.",
-        "حط الخبز تحت والجبن فوق.",
-        "زيد الزعتر والفلفل."
-      ],
-      "tip": "إلا كنت كتوجع فالمعدة، خفّف الجبن."
-    },
-    {
-      "id": "r6",
-      "type": "post",
-      "name": "دجاج مشوي مع أرز",
-      "img": "assets/img/post-chicken.jpg",
-      "when": "فأول ساعة من بعد الحصة",
-      "kcal": 520,
-      "protein": 45,
-      "carbs": 55,
-      "fat": 10,
-      "ingredients": [
-        "150 غ دجاج",
-        "80 غ أرز",
-        "خضرة",
-        "زيت زيتون",
-        "ليمون"
-      ],
-      "steps": [
-        "مشّح الدجاج بالليمون والبهارات.",
-        "طيّب الأرز.",
-        "جمع كلشي فطبق واحد مع الخضرة."
-      ],
-      "tip": "البروتين + الكارب من بعد الحصة هو اللي كيعمّر العضلة."
+      "tip": "التوت فيه مضادات أكسدة، والزبادي كيسهل الهضم.",
+      "credit": {
+        "title": "Oatmeal Bowl with Boiled Egg, Banana, Dragon Fruit, Pomegranate, and Seeds.jpg",
+        "author": "Sannidhishetty",
+        "license": "CC BY-SA 4.0",
+        "page": "https://commons.wikimedia.org/wiki/File:Oatmeal_Bowl_with_Boiled_Egg,_Banana,_Dragon_Fruit,_Pomegranate,_and_Seeds.jpg"
+      }
     },
     {
       "id": "r7",
       "type": "post",
       "name": "سلمون مع بطاطا",
-      "img": "assets/img/post-salmon.jpg",
+      "img": "assets/img/rec/r7.webp",
       "when": "من بعد الحصة",
       "kcal": 480,
       "protein": 38,
@@ -232,13 +148,19 @@ window.DATA = {
         "سلق البطاطا.",
         "زيد الليمون والشبت."
       ],
-      "tip": "أوميغا 3 كيساعد الراحة والالتهاب."
+      "tip": "أوميغا 3 كيساعد الراحة والالتهاب.",
+      "credit": {
+        "title": "Grilled plated salmon fillet.jpg",
+        "author": "DanaTentis",
+        "license": "CC0",
+        "page": "https://commons.wikimedia.org/wiki/File:Grilled_plated_salmon_fillet.jpg"
+      }
     },
     {
       "id": "r8",
       "type": "post",
       "name": "سلطة دجاج كاملة",
-      "img": "assets/img/post-salad.jpg",
+      "img": "assets/img/rec/r8.webp",
       "when": "من بعد الحصة",
       "kcal": 420,
       "protein": 40,
@@ -256,13 +178,19 @@ window.DATA = {
         "زيد الدجاج المشوي.",
         "دير الصلصة: زيت زيتون، ليمون، ملح."
       ],
-      "tip": "خفيفة على المعدة من بعد حصة صعيبة."
+      "tip": "خفيفة على المعدة من بعد حصة صعيبة.",
+      "credit": {
+        "title": "120261106 potato, chicken, and egg salad meal 02.jpg",
+        "author": "Roy Zuo",
+        "license": "CC BY-SA 4.0",
+        "page": "https://commons.wikimedia.org/wiki/File:120261106_potato,_chicken,_and_egg_salad_meal_02.jpg"
+      }
     },
     {
       "id": "r9",
       "type": "post",
       "name": "طاجين دجاج خفيف",
-      "img": "assets/img/post-tagine.jpg",
+      "img": "assets/img/rec/r9.webp",
       "when": "من بعد الحصة بساعة",
       "kcal": 560,
       "protein": 42,
@@ -281,13 +209,19 @@ window.DATA = {
         "زيد الطماطم والبهارات والماء.",
         "خليه يطيب 35 دقيقة."
       ],
-      "tip": "طاجين دارج وكيعطي بروتين بزاف. غير ما تكثرش الخبز."
+      "tip": "طاجين دارج وكيعطي بروتين بزاف. غير ما تكثرش الخبز.",
+      "credit": {
+        "title": "Tajine de poulet et olives.jpg",
+        "author": "Solima arizo",
+        "license": "CC BY-SA 4.0",
+        "page": "https://commons.wikimedia.org/wiki/File:Tajine_de_poulet_et_olives.jpg"
+      }
     },
     {
       "id": "r10",
       "type": "post",
       "name": "حوت مشوي مع خضرة",
-      "img": "assets/img/post-fish.jpg",
+      "img": "assets/img/rec/r10.webp",
       "when": "من بعد الحصة",
       "kcal": 390,
       "protein": 36,
@@ -305,13 +239,19 @@ window.DATA = {
         "شوّح الخضرة.",
         "كلّه سخون."
       ],
-      "tip": "الحوت كيهضم بسرعة، مزيان إلا كانت الحصة عشية."
+      "tip": "الحوت كيهضم بسرعة، مزيان إلا كانت الحصة عشية.",
+      "credit": {
+        "title": "Cajun Grilled Fish, Savoury Rice and Mixed Baked Vegetables (17459785061).jpg",
+        "author": "CharmaineZoe's Marvelous Melange from England",
+        "license": "CC BY 2.0",
+        "page": "https://commons.wikimedia.org/wiki/File:Cajun_Grilled_Fish,_Savoury_Rice_and_Mixed_Baked_Vegetables_(17459785061).jpg"
+      }
     },
     {
       "id": "r11",
       "type": "post",
       "name": "طاجين بالخضرة والحمص",
-      "img": "assets/img/post-tagine2.jpg",
+      "img": "assets/img/rec/r11.webp",
       "when": "من بعد الحصة",
       "kcal": 450,
       "protein": 22,
@@ -330,7 +270,13 @@ window.DATA = {
         "زيد الحمص والخضرة والماء.",
         "خليه يطيب 25 دقيقة."
       ],
-      "tip": "اختيار نباتي، زيد معاه شوية عدس باش يطلع البروتين."
+      "tip": "اختيار نباتي، زيد معاه شوية عدس باش يطلع البروتين.",
+      "credit": {
+        "title": "Vegetable and pork stew (2236622960).jpg",
+        "author": "pelican from Tokyo, Japan",
+        "license": "CC BY-SA 2.0",
+        "page": "https://commons.wikimedia.org/wiki/File:Vegetable_and_pork_stew_(2236622960).jpg"
+      }
     }
   ],
   "tracks": [
