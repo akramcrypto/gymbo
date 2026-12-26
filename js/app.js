@@ -482,7 +482,7 @@
     const lightNet = conn.saveData === true || /(^|-)(2g|3g)$/.test(conn.effectiveType || "") || /[?&]slownet=1/.test(location.search);
     return `
     <section class="hero">
-      ${lightNet ? `<img class="hero-vid hero-poster" src="assets/img/hero.jpg" alt="" decoding="async">` : `<video class="hero-vid" src="assets/video/hero.mp4" autoplay muted loop playsinline preload="metadata" poster="assets/img/hero.jpg"></video>`}
+      ${lightNet ? `<img class="hero-vid hero-poster" src="assets/img/hero.jpg?v=2" alt="" decoding="async">` : `<video class="hero-vid" src="assets/video/hero.mp4" autoplay muted loop playsinline preload="metadata" poster="assets/img/hero.jpg?v=2"></video>`}
       <div class="hero-inner">
         <span class="eyebrow">gymbo</span>
         <h1>${esc(greeting())} <em>${esc(firstName)}</em></h1>
