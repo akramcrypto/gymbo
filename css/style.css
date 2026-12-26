@@ -245,7 +245,7 @@ img{display:block;max-width:100%}
 .recipe-img .tag.post{color:#9ecbff;border-color:rgba(90,170,255,.4)}
 .recipe-body{padding:13px 14px 15px}
 .recipe-body h3{margin:0 0 3px;font-size:15px;font-weight:700}
-.recipe-body p{margin:0;color:var(--muted);font-size:11.5px}
+.recipe-body p{margin:0;color:var(--muted);font-size:11.5px;font-family:system-ui,-apple-system,'Segoe UI','Noto Sans Arabic',sans-serif;font-weight:600}
 .macros{display:flex;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);font-family:var(--font-lat);font-size:11px;color:#c9c9d4}
 .macros b{color:#fff;font-weight:700}
 .ingredients{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
@@ -377,4 +377,4 @@ img{display:block;max-width:100%}
 /* credit under a recipe photo */
 .img-credit{margin:0 0 12px;font-size:10.5px;color:var(--muted-2);line-height:1.6}
 .img-credit a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
-.recipe-body p{overflow-wrap:anywhere;padding-inline:1px}
+.recipe-body p{overflow-wrap:anywhere;padding-inline:1px;font-family:system-ui,-apple-system,'Segoe UI','Noto Sans Arabic',sans-serif}
