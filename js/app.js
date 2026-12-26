@@ -94,6 +94,11 @@
       const app = initializeApp(window.FIREBASE_CONFIG);
       fbAuth = authMod.getAuth(app);
       fbReady = true;
+      try {
+        await authMod.getRedirectResult(fbAuth);
+      } catch (e) {
+        if (e && e.code === "auth/unauthorized-domain") toast("هاد الدومين ماشي مصرح بيه فـFirebase.");
+      }
       authMod.onAuthStateChanged(fbAuth, (user) => {
         if (user) {
           state.profile = {
@@ -119,25 +124,36 @@
     }
   }
 
+  const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+
   async function googleSignIn() {
     if (!fbReady) {
-      toast("Google ما مفعّلش فهاد النسخة. كمّل محلياً، ولا شوف README.");
+      toast("Google ما مفعّلش فهاد النسخة. كمّل محلياً.");
       return;
     }
+    let authMod;
     try {
-      const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
-      const provider = new authMod.GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
+      authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    } catch (e) {
+      toast("ما قدرناش نحمّلو Google. تحقق من الإنترنت وعاود.");
+      return;
+    }
+    const provider = new authMod.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    if (isMobile()) {
+      try { await authMod.signInWithRedirect(fbAuth, provider); return; }
+      catch (e) { }
+    }
+    try {
       await authMod.signInWithPopup(fbAuth, provider);
     } catch (e) {
-      if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) {
-        try {
-          const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
-          await authMod.signInWithRedirect(fbAuth, new authMod.GoogleAuthProvider());
-          return;
-        } catch (e2) { /* fall through */ }
+      const code = e && e.code;
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment" || code === "auth/cancelled-popup-request") {
+        try { await authMod.signInWithRedirect(fbAuth, provider); return; } catch (e2) {}
       }
-      toast("ما قدرناش ندخلو بحساب Google. جرّب عاود ولا كمّل محلياً.");
+      if (code === "auth/unauthorized-domain") { toast("هاد الدومين ماشي مصرح بيه فـFirebase."); return; }
+      if (code === "auth/popup-closed-by-user") { toast("تسد البوب-أب قبل ما نكملو."); return; }
+      toast("ما قدرناش ندخلو بحساب Google. عاود جرّب ولا كمّل محلياً.");
     }
   }
 
