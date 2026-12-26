@@ -225,6 +225,7 @@
           save();
           showApp();
         } else {
+          if (state.local && state.profile) { showApp(); return; }
           state.profile = null;
           save();
           if (/[?&]demo=1/.test(location.search)) localSignIn();
