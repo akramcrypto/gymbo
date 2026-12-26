@@ -399,12 +399,15 @@
       ${m.machines.map((x, i) => `
         <article class="machine" data-machine="${i}">
           <button class="machine-head" type="button" aria-expanded="false">
-            <span class="machine-ico">${iconFor(i)}</span>
+            ${x.img ? `<img class="machine-thumb" src="${x.img}" alt="${esc(x.ar)}" loading="lazy">` : `<span class="machine-ico">${iconFor(i)}</span>`}
             <span class="machine-titles"><h3>${esc(x.ar)}</h3><span>${esc(x.fr)}</span></span>
             <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="machine-body">
             <div class="machine-inner">
+              ${x.img
+                ? `<button class="ex-photo" type="button" data-ex="${x.img}" data-ex-name="${esc(x.ar)}" aria-label="كبّر الصورة"><img src="${x.img}" alt="صورة توضيحية: ${esc(x.ar)}" loading="lazy"><span class="ex-zoom">⤢</span></button>`
+                : `<p class="ex-missing">بلا صورة لهاد الماكينة — ما لقيناش صورة صحيحة ديالها، والشرح كافي.</p>`}
               <div class="chips"><span class="pill green">${esc(x.sets)}</span><span class="pill">${esc(x.level)}</span></div>
               <ol class="steps">${x.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
               <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>${esc(x.tip)}</span></div>
@@ -543,9 +546,23 @@
 
   function footerNote() {
     return `<div class="footer-note">
-      الصور من Pexels (رخصة مجانية). الموسيقى: Kevin MacLeod — CC BY 4.0، من incompetech.com.<br>
+      الصور من Pexels، وصور التمارين من wger.de وWikimedia Commons (كل واحدة بالرخصة ديالها). الموسيقى: Kevin MacLeod — CC BY 4.0.<br>
+      <button class="credits-link" id="open-credits" type="button">المصادر والحقوق</button><br>
       المعلومات هنا إرشادية وماشي نصيحة طبية. إلا كان عندك إصابة، سول شي مدرب ولا طبيب.
     </div>`;
+  }
+
+  function creditsSheet() {
+    const creds = window.EX_CREDITS || {};
+    const rows = Object.keys(creds).map((k) => {
+      const c = creds[k];
+      return `<li><b>${esc(c.exercise)}</b> — ${esc(c.author || "بلا مؤلف مذكور")} · ${esc(c.license)} · <a href="${esc(c.source)}" target="_blank" rel="noopener">المصدر</a></li>`;
+    }).join("");
+    openSheet("المصادر والحقوق", `
+      <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل صورة ديال التمارين مختارة على قياس الحركة، والرخصة ديالها مكتوبة هنا. صور العضلات والوصفات من Pexels (رخصة مجانية). الموسيقى ديال Kevin MacLeod برخصة CC BY 4.0 من incompetech.com.</p>
+      <div class="field"><label>صور التمارين (${Object.keys(creds).length})</label><ul class="credits-list">${rows}</ul></div>
+      <p style="color:var(--muted-2);font-size:11.5px;line-height:1.9">تمرين الرامور ما لقيناش ليه صورة صحيحة، خليه بلا صورة عوض ما نحطو صورة ماشي ديالو.</p>
+    `);
   }
 
   /* ---------------- bindings ---------------- */
@@ -598,8 +615,19 @@
       bindRecipes();
     }));
     bindRecipes();
+    bindPhotos();
+    const cl = $("#open-credits");
+    if (cl) cl.addEventListener("click", creditsSheet);
 
     if ($("#player")) bindPlayer();
+  }
+
+  function bindPhotos() {
+    $$("[data-ex]").forEach((b) => b.addEventListener("click", () => {
+      const src = b.getAttribute("data-ex");
+      const name = b.getAttribute("data-ex-name") || "";
+      openSheet(name, `<img src="${src}" alt="" style="width:100%;border-radius:16px;background:#fff;display:block">`);
+    }));
   }
 
   function bindRecipes() {
@@ -862,13 +890,17 @@
     }
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__deferredPrompt = e; });
 
-    initFirebase().then((ok) => {
-      if (!ok) {
-        $("#auth-note").textContent = "Google ماشي مفعّل فهاد النسخة دابا. كمّل بلا حساب — كلشي كيتسجل فهاد التيليفون.";
+    if (state.profile) showApp();
+    else showAuth();
+
+    const withTimeout = (pr, ms) => Promise.race([pr, new Promise((res) => setTimeout(() => res("timeout"), ms))]);
+    withTimeout(initFirebase(), 7000).then((ok) => {
+      if (ok === false || ok === "timeout") {
+        $("#auth-note").textContent = "Google ما قدرناش نحمّلوه دابا. كمّل بلا حساب — كلشي كيتسجل فهاد التيليفون.";
         $("#btn-google").style.opacity = ".55";
       }
       if (!state.profile && /[?&]demo=1/.test(location.search)) localSignIn();
-      else if (!state.profile) showAuth(); else showApp();
+      else if (state.profile) showApp();
     });
 
     setInterval(tick, 20000);

@@ -187,7 +187,7 @@ img{display:block;max-width:100%}
 /* ===== machine cards ===== */
 .machines{display:flex;flex-direction:column;gap:10px;margin-top:6px}
 .machine{border-radius:18px;overflow:hidden;border:1px solid var(--stroke);background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015))}
-.machine-head{display:flex;align-items:center;gap:12px;width:100%;padding:15px 16px;text-align:right}
+.machine-head{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;text-align:right}
 .machine-ico{width:40px;height:40px;flex:0 0 40px;border-radius:12px;display:grid;place-items:center;background:rgba(43,255,155,.1);border:1px solid rgba(43,255,155,.22);color:var(--green)}
 .machine-ico svg{width:20px;height:20px}
 .machine-titles{flex:1;min-width:0}
@@ -314,3 +314,15 @@ img{display:block;max-width:100%}
 .footer-note a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 
 [hidden]{display:none !important}
+
+/* ===== exercise photos ===== */
+.machine-thumb{width:64px;height:64px;flex:0 0 64px;border-radius:14px;object-fit:contain;padding:4px;background:#f7faf8;border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 20px -14px #000}
+.ex-photo{position:relative;display:block;width:100%;margin:12px 0 0;padding:0;border-radius:16px;overflow:hidden;background:#f6f8f7;border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 30px -20px #000}
+.ex-photo img{width:100%;height:auto;max-height:320px;object-fit:contain;background:#f6f8f7;display:block}
+.ex-zoom{position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:rgba(4,7,10,.6);color:#c8ffe4;font-size:13px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ex-missing{margin:12px 0 0;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.16);color:var(--muted);font-size:12px;line-height:1.8}
+.credits-link{background:none;border:0;color:var(--green);text-decoration:underline;text-underline-offset:3px;font-size:11px;padding:4px}
+.credits-list{list-style:none;margin:0;padding:0;max-height:46vh;overflow:auto;font-size:11.5px;line-height:1.9;color:var(--muted)}
+.credits-list li{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.credits-list b{color:var(--text);font-weight:600}
+.credits-list a{color:var(--green);text-decoration:none}
