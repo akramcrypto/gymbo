@@ -114,12 +114,18 @@
 
   /* ---------------- toast ---------------- */
   let toastT = 0;
-  function toast(msg) {
+  function toast(msg, actLabel, actFn) {
     const el = $("#toast");
-    el.textContent = msg;
+    if (actLabel && actFn) {
+      el.innerHTML = `<span>${esc(msg)}</span><button class="toast-act" type="button">${esc(actLabel)}</button>`;
+      const btn = el.querySelector(".toast-act");
+      btn.addEventListener("click", () => { clearTimeout(toastT); el.classList.remove("show"); actFn(); });
+    } else {
+      el.textContent = msg;
+    }
     el.classList.add("show");
     clearTimeout(toastT);
-    toastT = setTimeout(() => el.classList.remove("show"), 2600);
+    toastT = setTimeout(() => el.classList.remove("show"), actLabel ? 6000 : 2600);
   }
 
   /* ---------------- auth ---------------- */
@@ -472,9 +478,11 @@
     const todayIdx = new Date().getDay();
     const todayCount = state.sessions.filter((s) => s.day === todayIdx).length;
     const machineCount = CAT.total || 287;
+    const conn = navigator.connection || {};
+    const lightNet = conn.saveData === true || /(^|-)(2g|3g)$/.test(conn.effectiveType || "") || /[?&]slownet=1/.test(location.search);
     return `
     <section class="hero">
-      <video class="hero-vid" src="assets/video/hero.mp4" autoplay muted loop playsinline poster="assets/img/hero.jpg"></video>
+      ${lightNet ? `<img class="hero-vid hero-poster" src="assets/img/hero.jpg" alt="" decoding="async">` : `<video class="hero-vid" src="assets/video/hero.mp4" autoplay muted loop playsinline preload="metadata" poster="assets/img/hero.jpg"></video>`}
       <div class="hero-inner">
         <span class="eyebrow">gymbo</span>
         <h1>${esc(greeting())} <em>${esc(firstName)}</em></h1>
@@ -1425,8 +1433,15 @@
     $$("[data-edit]").forEach((b) => b.addEventListener("click", () => sessionSheet(b.getAttribute("data-edit"))));
     $$("[data-del]").forEach((b) => b.addEventListener("click", () => {
       const id = b.getAttribute("data-del");
+      const idx = state.sessions.findIndex((s) => s.id === id);
+      if (idx < 0) return;
+      const removed = state.sessions[idx];
       state.sessions = state.sessions.filter((s) => s.id !== id);
-      save(); route(); toast("تحيدت الحصة");
+      save(); route();
+      toast("تحيدت الحصة", "تراجع", () => {
+        state.sessions.splice(Math.min(idx, state.sessions.length), 0, removed);
+        save(); route(); toast("رجعت الحصة");
+      });
     }));
     $$("[data-go-muscle]").forEach((b) => b.addEventListener("click", () => { location.hash = "#muscle/" + b.getAttribute("data-go-muscle"); }));
 
@@ -1491,7 +1506,6 @@
     if (spClear) spClear.addEventListener("click", () => { state.spotify = { url: "" }; save(); route(); toast("تحيد Spotify"); });
 
     bindPlates();
-    if ($("#player")) bindPlayer();
   }
 
   function bindPhotos() {
@@ -1868,7 +1882,7 @@
     // library loads after the first screen is painted, never blocks it
     setTimeout(() => {
       // warm the 3D model into the service worker cache so a muscle page opens with it ready
-      if ("serviceWorker" in navigator) fetch("assets/model/ecorche.meshopt.glb").catch(() => {});
+      if ("serviceWorker" in navigator) fetch("assets/model/ecorche-muscles.meshopt.glb").catch(() => {});
       loadCatalog().then(() => {
         if (/^#?(home|muscles)?$/.test(location.hash)) route();
       }).catch(() => {});
