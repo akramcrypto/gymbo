@@ -19,11 +19,11 @@ const COL = {
   bone: 0x1d2622,
   muscle: 0x53645b,
   glow: 0x2bff9b,
-  glowLight: 0xa9ffd2
+  glowLight: 0x8affc4
 };
 
 let renderer = null, scene = null, camera = null, root = null, canvasEl = null;
-let dragging = false, lastX = 0, lastY = 0, spinY = Math.PI, tiltX = 0, dist = 3.1;
+let dragging = false, lastX = 0, lastY = 0, spinY = 0, tiltX = 0, dist = 3.1;
 let started = null, ready = false, current = null, failed = false;
 const parts = []; // {mesh, name, muscle:boolean, group}
 const timings = { load: 0, build: 0 };
@@ -98,7 +98,7 @@ function build(gltf) {
   const model = gltf.scene;
   const bones = new THREE.MeshStandardMaterial({ color: COL.bone, roughness: 1, metalness: 0, transparent: true, opacity: 0.3 });
   const cold = new THREE.MeshStandardMaterial({ color: COL.muscle, roughness: 0.9, metalness: 0.02 });
-  const hot = new THREE.MeshStandardMaterial({ color: COL.glowLight, emissive: new THREE.Color(COL.glow), emissiveIntensity: 1.5, roughness: 0.4 });
+  const hot = new THREE.MeshStandardMaterial({ color: COL.glowLight, emissive: new THREE.Color(COL.glow), emissiveIntensity: 2.2, roughness: 0.4 });
 
   model.traverse((o) => {
     if (!o.isMesh) return;
@@ -169,14 +169,14 @@ function init(canvas, muscle) {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
   camera.position.set(0, 0, dist);
-  scene.add(new THREE.AmbientLight(0xdff7ec, 1.5));
-  const key = new THREE.DirectionalLight(0xffffff, 2.1);
+  scene.add(new THREE.AmbientLight(0xdff7ec, 0.9));
+  const key = new THREE.DirectionalLight(0xffffff, 1.6);
   key.position.set(2.5, 3.5, 4);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x2bff9b, 1.1);
+  const rim = new THREE.DirectionalLight(0x2bff9b, 0.9);
   rim.position.set(-3, 1.5, -2.5);
   scene.add(rim);
-  const fill = new THREE.DirectionalLight(0x88aaff, 0.6);
+  const fill = new THREE.DirectionalLight(0x88aaff, 0.45);
   fill.position.set(-2, -1, 2);
   scene.add(fill);
 
@@ -192,5 +192,11 @@ function highlight(muscle) {
   paint(muscle);
 }
 
-window.Body3D = { init: init, highlight: highlight, info: () => window.__ecorcheInfo || null };
+function debug() {
+  const byGroup = {};
+  for (const p of parts) byGroup[p.group] = (byGroup[p.group] || 0) + 1;
+  const hot = parts.filter((p) => p.mesh.material === p.hot).length;
+  return { current: current, byGroup: byGroup, hotParts: hot, totalParts: parts.length, ready: ready, failed: failed };
+}
+window.Body3D = { init: init, highlight: highlight, info: () => window.__ecorcheInfo || null, debug: debug };
 window.dispatchEvent(new Event("body3d-ready"));
