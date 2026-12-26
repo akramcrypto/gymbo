@@ -108,7 +108,8 @@
         } else {
           state.profile = null;
           save();
-          showAuth();
+          if (/[?&]demo=1/.test(location.search)) localSignIn();
+          else showAuth();
         }
       });
       return true;
@@ -373,6 +374,7 @@
       </div>
       <div class="canvas-wrap">
         <canvas id="body3d" aria-label="مجسم ثلاثي الأبعاد للعضلة ${esc(m.ar)}"></canvas>
+        <div class="canvas-label">${esc(m.ar)} · ${esc(m.fr)}</div>
         <div class="canvas-hint">جرّب تحرك الجسم بالصباع</div>
       </div>
     </section>

@@ -59,8 +59,8 @@
     add("pelvis", cap(0.28, 0.1), deep, [0, 1.1, 0], null, [1.18, 1, 0.66]);
 
     /* chest */
-    add("chestL", sph(0.16), skin, [-0.145, 1.94, 0.19], [0.1, 0.18, 0.06], [1.1, 0.85, 0.55]);
-    add("chestR", sph(0.16), skin, [0.145, 1.94, 0.19], [0.1, -0.18, -0.06], [1.1, 0.85, 0.55]);
+    add("chestL", sph(0.165), skin, [-0.15, 1.92, 0.2], [0.14, 0.2, 0.08], [1.15, 0.8, 0.5]);
+    add("chestR", sph(0.165), skin, [0.15, 1.92, 0.2], [0.14, -0.2, -0.08], [1.15, 0.8, 0.5]);
 
     /* back */
     add("latL", sph(0.24), skin, [-0.27, 1.72, -0.11], [0, 0, 0.22], [0.62, 1.25, 0.5]);
@@ -68,8 +68,10 @@
     add("trap", sph(0.22), skin, [0, 2.14, -0.08], null, [1.25, 0.52, 0.66]);
 
     /* abs */
-    add("absUpper", new THREE.BoxGeometry(0.34, 0.22, 0.13), skin, [0, 1.58, 0.24]);
-    add("absLower", new THREE.BoxGeometry(0.3, 0.2, 0.12), skin, [0, 1.32, 0.24]);
+    const ab = (n, x, y, w, h) => add(n, new THREE.BoxGeometry(w, h, 0.1), skin, [x, y, 0.235]);
+    ab("absUpper", -0.075, 1.68, 0.13, 0.13); ab("absUpper2", 0.075, 1.68, 0.13, 0.13);
+    ab("absUpper3", -0.075, 1.53, 0.13, 0.13); ab("absUpper4", 0.075, 1.53, 0.13, 0.13);
+    ab("absLower", -0.07, 1.38, 0.12, 0.12); ab("absLower2", 0.07, 1.38, 0.12, 0.12);
     add("heart", sph(0.1), skin, [0.05, 1.96, 0.14], null, [1, 1, 0.7]);
 
     /* shoulders */
@@ -77,12 +79,12 @@
     add("deltR", sph(0.165), skin, [0.5, 2.02, 0], null, [1, 1, 1]);
 
     /* arms: upper (biceps front / triceps back), forearm */
-    add("bicepsL", cap(0.1, 0.28), skin, [-0.53, 1.68, 0.04], [0, 0, 0.05]);
-    add("bicepsR", cap(0.1, 0.28), skin, [0.53, 1.68, 0.04], [0, 0, -0.05]);
-    add("tricepsL", cap(0.095, 0.26), skin, [-0.55, 1.68, -0.08], [0, 0, 0.05]);
-    add("tricepsR", cap(0.095, 0.26), skin, [0.55, 1.68, -0.08], [0, 0, -0.05]);
-    add("forearmL", cap(0.082, 0.32), deep, [-0.56, 1.28, 0.01], [0, 0, 0.03]);
-    add("forearmR", cap(0.082, 0.32), deep, [0.56, 1.28, 0.01], [0, 0, -0.03]);
+    add("bicepsL", cap(0.1, 0.28), skin, [-0.545, 1.68, 0.04], [0, 0, 0.1]);
+    add("bicepsR", cap(0.1, 0.28), skin, [0.545, 1.68, 0.04], [0, 0, -0.1]);
+    add("tricepsL", cap(0.095, 0.26), skin, [-0.565, 1.68, -0.08], [0, 0, 0.1]);
+    add("tricepsR", cap(0.095, 0.26), skin, [0.565, 1.68, -0.08], [0, 0, -0.1]);
+    add("forearmL", cap(0.082, 0.32), deep, [-0.6, 1.28, 0.02], [0, 0, 0.1]);
+    add("forearmR", cap(0.082, 0.32), deep, [0.6, 1.28, 0.02], [0, 0, -0.1]);
 
     /* glutes + legs */
     add("gluteL", sph(0.19), skin, [-0.15, 1.02, -0.16], null, [1, 0.95, 0.85]);
@@ -99,6 +101,13 @@
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = -0.32;
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.75, 48),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = -0.34;
+    root.add(shadow);
     root.add(ring);
 
     root.position.y = -0.15;
