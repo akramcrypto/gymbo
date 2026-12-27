@@ -182,6 +182,10 @@
   } else {
     boot();
   }
+  window.addEventListener("load", function () {
+    translateStatic(document.body);
+    setTimeout(function () { translateStatic(document.body); }, 400);
+  });
 
   window.I18N = {
     lang: lang,
