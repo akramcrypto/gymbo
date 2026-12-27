@@ -478,3 +478,8 @@ a.pill{padding-top:10px;padding-bottom:10px}
 .toggle::after{top:5px;right:5px;width:24px;height:24px}
 .toggle.on::after{transform:translateX(-22px)}
 [data-edit],[data-del]{min-width:38px;min-height:38px}
+
+/* english mode */
+html[lang="en"]{--font-ar:var(--font-lat)}
+html[lang="en"] body{letter-spacing:.1px}
+.lang-btn{font-family:var(--font-lat);font-size:11.5px;font-weight:700;letter-spacing:.4px;min-width:40px;padding:0 8px}

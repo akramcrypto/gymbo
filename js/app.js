@@ -1805,6 +1805,8 @@
   /* ---------------- boot ---------------- */
   function boot() {
     window.addEventListener("hashchange", route);
+    const langBtn = $("#btn-lang");
+    if (langBtn && window.I18N) langBtn.addEventListener("click", () => window.I18N.set(window.I18N.lang === "en" ? "ar" : "en"));
     const bell = $("#btn-bell");
     if (bell) bell.addEventListener("click", () => {
       $("#bell-dot").hidden = true;
