@@ -808,7 +808,7 @@
     <section class="detail-hero">
       <div class="photo"><img src="${m.img}" alt="${esc(m.ar)}"></div>
       <div class="detail-copy">
-        <span class="eyebrow">${esc(m.fr)}</span>
+        <span class="eyebrow fr-label">${esc(m.fr)}</span>
         <h1>${esc(m.ar)}</h1>
         <p>${esc(m.desc)}</p>
         <div class="chips"><span class="pill green" id="muscle-count">${n ? n + " تمرين" : "…"}</span>${ANATOMY[m.id] ? '<span class="pill">تشريح</span>' : ""}</div>

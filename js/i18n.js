@@ -57,8 +57,8 @@
     if (lang !== "en" || typeof s !== "string") return s;
     var t = norm(s);
     if (!t) return s;
-    if (!AR.test(t)) return s;
     if (Object.prototype.hasOwnProperty.call(EN, t)) return EN[t];
+    if (!AR.test(t)) return s;
     for (var i = 0; i < PATTERNS.length; i++) {
       var m = t.match(PATTERNS[i][0]);
       if (m) return PATTERNS[i][1](m);
@@ -174,8 +174,6 @@
 
   function boot() {
     translateStatic(document.body);
-    var b = document.getElementById("btn-lang");
-    if (b) b.textContent = lang === "en" ? "عربي" : "EN";
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);
