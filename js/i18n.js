@@ -19,6 +19,11 @@
 
   /* phrases built at runtime around numbers */
   var PATTERNS = [
+    [/^(\d+)ي$/, function (m) { return m[1] + "d"; }],
+    [/^(.+) · من بعد (\d+) يوم$/, function (m) { return tr(m[1]) + " · in " + m[2] + "d"; }],
+    [/^(.+) · من بعد (\d+) ساعة و (\d+) دقيقة$/, function (m) { return tr(m[1]) + " · in " + m[2] + "h " + m[3] + "m"; }],
+    [/^(.+) · من بعد (\d+) دقيقة$/, function (m) { return tr(m[1]) + " · in " + m[2] + "m"; }],
+    [/^(.+) · من بعد (\d+) ساعة$/, function (m) { return tr(m[1]) + " · in " + m[2] + "h"; }],
     [/^(\d+) تمرين$/, function (m) { return m[1] + " exercises"; }],
     [/^(\d+) وصفة بالماكروز ديالها$/, function (m) { return m[1] + " recipes with macros"; }],
     [/^(\d+) حصة مسجلة$/, function (m) { return m[1] + " sessions logged"; }],
