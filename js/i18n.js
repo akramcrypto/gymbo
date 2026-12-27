@@ -46,6 +46,11 @@
     [/^↑ \+(\d+)% على آخر مرة$/, function (m) { return "↑ +" + m[1] + "% on last time"; }],
     [/^↓ (\d+)% على آخر مرة$/, function (m) { return "↓ " + m[1] + "% on last time"; }],
     [/^آخر مرة (.+): (.+)$/, function (m) { return "Last time " + tr(m[1]) + ": " + m[2]; }]
+    [/^آخر مرة (.+):$/, function (m) { return "Last time " + m[1] + ":"; }],
+    [/^رسم تشريحي للعضلة (.+)$/, function (m) { return "Anatomy drawing of the " + tr(m[1]) + " muscle"; }],
+    [/^(.*) — أمام · (.+)$/, function (m) { return tr(m[1]) + " — front · " + m[2]; }],
+    [/^(.*) — خلف · (.+)$/, function (m) { return tr(m[1]) + " — back · " + m[2]; }],
+    [/^(.+) · (.+)$/, function (m) { var a = tr(m[1]), b = tr(m[2]); return a === b ? a : a + " · " + b; }]
   ];
 
   function tr(s) {
