@@ -1,8 +1,8 @@
 /* gymbo — service worker */
-const CACHE = "gymbo-v2";
+const CACHE = "gymbo-v3";
 const CORE = [
-  "./", "index.html", "css/style.css", "js/data.js", "js/app.js", "js/body3d.js", "js/body3d-legacy.js", "assets/model/structures.json",
-  "js/firebase-config.js", "assets/vendor/three.min.js", "assets/fonts/fonts.css",
+  "./", "index.html", "css/style.css", "js/data.js", "js/app.js",
+  "js/firebase-config.js", "assets/fonts/fonts.css",
   "assets/fonts/cairo-0.woff2", "assets/fonts/cairo-2.woff2", "assets/fonts/grotesk-5.woff2",
   "assets/img/hero.jpg", "manifest.webmanifest", "data/catalog.json", "data/recipes.json"
 ];

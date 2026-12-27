@@ -453,7 +453,7 @@
     const [page, arg] = hash.split("/");
     const view = $("#view");
     $$(".tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === page || (page === "muscle" && t.getAttribute("data-tab") === "muscles")));
-    if (page === "muscle" && arg) { view.innerHTML = viewMuscle(arg); afterMuscle(arg); paintExercises(arg); }
+    if (page === "muscle" && arg) { view.innerHTML = viewMuscle(arg); paintExercises(arg); }
     else if (page === "schedule") { view.innerHTML = viewSchedule(); }
     else if (page === "food") { view.innerHTML = viewFood(); }
     else if (page === "music") { view.innerHTML = viewMusic(); afterMusic(); }
@@ -787,6 +787,16 @@
     ${footerNote()}`;
   }
 
+  const ANATOMY = { chest: 1, back: 1, shoulders: 1, biceps: 1, triceps: 1, legs: 1, glutes: 1, abs: 1 };
+  function anatomyBlock(m) {
+    if (!ANATOMY[m.id]) return "";
+    return `<div class="canvas-wrap anatomy">
+        <img class="anatomy-img" src="assets/img/body/${esc(m.id)}.webp?v=1" alt="رسم تشريحي للعضلة ${esc(m.ar)}" loading="lazy" decoding="async">
+        <div class="canvas-label">${esc(m.ar)} · ${esc(m.fr)}</div>
+        <div class="canvas-hint">العضلة المستهدفة بالليمون</div>
+      </div>`;
+  }
+
   function viewMuscle(id) {
     const m = muscleById(id);
     if (!m) return `<div class="empty"><b>ما لقيناش هاد العضلة</b><a href="#muscles">رجع للعضلات</a></div>`;
@@ -799,13 +809,9 @@
         <span class="eyebrow">${esc(m.fr)}</span>
         <h1>${esc(m.ar)}</h1>
         <p>${esc(m.desc)}</p>
-        <div class="chips"><span class="pill green" id="muscle-count">${n ? n + " تمرين" : "…"}</span><span class="pill">3D تفاعلي</span></div>
+        <div class="chips"><span class="pill green" id="muscle-count">${n ? n + " تمرين" : "…"}</span><span class="pill">تشريح</span></div>
       </div>
-      <div class="canvas-wrap">
-        <canvas id="body3d" aria-label="مجسم ثلاثي الأبعاد للعضلة ${esc(m.ar)}"></canvas>
-        <div class="canvas-label">${esc(m.ar)} · ${esc(m.fr)}</div>
-        <div class="canvas-hint">جرّب تحرك الجسم بالصباع</div>
-      </div>
+      ${anatomyBlock(m)}
     </section>
     <div class="section-head"><div><h2>التمارين والتقنيات</h2><p>اضغط على أي تمرين باش تشوف الخطوات والصورة</p></div></div>
     <div class="machines" id="ex-list"><div class="ex-skel">كنحمّلو التمارين…</div></div>
@@ -1389,12 +1395,42 @@
     box.innerHTML = `<label>صور الوصفات (${withPhoto.length}) — Wikimedia Commons</label><ul class="credits-list">${li}</ul>`;
   }
 
+  const ANATOMY_CREDIT = {
+    source: "Écorché (Charleeh)", repo: "https://github.com/Charleeh/ecorche",
+    license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    basedOn: [
+      { name: "BodyParts3D, © The Database Center for Life Science", license: "CC BY 4.0", url: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html" },
+      { name: "Z-Anatomy (Gauthier Kervyn)", license: "CC BY-SA 4.0", url: "https://www.z-anatomy.com/" }
+    ],
+    files: [
+      { f: "assets/img/body/chest.webp", m: "الصدر", view: "أمام" },
+      { f: "assets/img/body/back.webp", m: "الظهر", view: "خلف" },
+      { f: "assets/img/body/shoulders.webp", m: "الأكتاف", view: "أمام" },
+      { f: "assets/img/body/biceps.webp", m: "البايسبس", view: "أمام" },
+      { f: "assets/img/body/triceps.webp", m: "الترايسبس", view: "خلف" },
+      { f: "assets/img/body/legs.webp", m: "الأرجل", view: "أمام" },
+      { f: "assets/img/body/glutes.webp", m: "الجلوتيس", view: "خلف" },
+      { f: "assets/img/body/abs.webp", m: "البطن", view: "أمام" }
+    ]
+  };
+
+  function paintAnatomyCredits() {
+    const box = $("#anatomy-credits");
+    if (!box) return;
+    const li = ANATOMY_CREDIT.files.map((r) => `<li><b>${esc(r.m)}</b> — ${esc(r.f)} · ${esc(r.view)}</li>`).join("");
+    const based = ANATOMY_CREDIT.basedOn.map((b) => `<a href="${esc(b.url)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(b.name)}</a> · ${esc(b.license)}`).join(" + ");
+    box.innerHTML = `<label>رسومات التشريح (${ANATOMY_CREDIT.files.length})</label><ul class="credits-list">${li}</ul>
+      <p style="color:var(--muted-2);font-size:11.5px;line-height:1.9">المصدر: <a href="${esc(ANATOMY_CREDIT.repo)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(ANATOMY_CREDIT.source)}</a> · الرخصة: <a href="${esc(ANATOMY_CREDIT.licenseUrl)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(ANATOMY_CREDIT.license)}</a><br>مبني على: ${based}</p>`;
+  }
+
   function creditsSheet() {
     setTimeout(paintRecipeCredits, 0);
+    setTimeout(paintAnatomyCredits, 0);
     openSheet("المصادر والحقوق", `
-      <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل رسمة ديال التمارين من مجموعة Everkinetic، نفس الخط ديال الرسم فكل التمارين. الرخصة CC BY-SA 4.0. بعض الرسومات من <a href="https://exerciseimages.com" target="_blank" rel="noopener" style="color:var(--violet-text)">exerciseimages.com</a> (مجانية مع ذكر المصدر والرابط). الجسم ثلاثي الأبعاد من مشروع ecorche (Charleeh) برخصة CC BY-SA 4.0، مبني على BodyParts3D و Z-Anatomy: <a href="https://github.com/Charleeh/ecorche" target="_blank" rel="noopener" style="color:var(--violet-text)">github.com/Charleeh/ecorche</a>. صور العضلات من Pexels، والموسيقى: Kevin MacLeod (incompetech.com) برخصة CC BY 4.0.</p>
+      <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">كل رسمة ديال التمارين من مجموعة Everkinetic، نفس الخط ديال الرسم فكل التمارين. الرخصة CC BY-SA 4.0. بعض الرسومات من <a href="https://exerciseimages.com" target="_blank" rel="noopener" style="color:var(--violet-text)">exerciseimages.com</a> (مجانية مع ذكر المصدر والرابط). رسومات تشريح العضلات مولّدة من موديل Écorché (Charleeh) برخصة CC BY-SA 4.0، مبني على BodyParts3D و Z-Anatomy: <a href="https://github.com/Charleeh/ecorche" target="_blank" rel="noopener" style="color:var(--violet-text)">github.com/Charleeh/ecorche</a>. صور العضلات من Pexels، والموسيقى: Kevin MacLeod (incompetech.com) برخصة CC BY 4.0.</p>
       <div id="credits-box"><div class="ex-skel">كنحمّلو…</div></div>
       <div class="field" id="recipe-credits"></div>
+      <div class="field" id="anatomy-credits"></div>
     `);
     fetch("data/credits.json", { cache: "no-cache" })
       .then((r) => r.json())
@@ -1518,83 +1554,6 @@
 
   function bindRecipes() {
     $$("[data-recipe]").forEach((b) => b.addEventListener("click", () => recipeSheet(b.getAttribute("data-recipe"))));
-  }
-
-  function afterMuscle(id) {
-    const canvas = $("#body3d");
-    if (!canvas) return;
-    if (canvas.dataset.init === "1") {
-      const B = window.Body3D || window.Body3D_LEGACY;
-      if (B && B.highlight) B.highlight(id);
-      return;
-    }
-    const conn = navigator.connection || {};
-    const lightNet = conn.saveData === true || /(^|-)2g$/.test(conn.effectiveType || "") || /[?&]slownet=1/.test(location.search);
-    if (lightNet) {
-      const c = $("#body3d");
-      if (c) {
-        const wrap = c.parentElement;
-        c.remove();
-        const hint = wrap && wrap.querySelector(".canvas-hint");
-        if (hint) hint.remove();
-        if (wrap) wrap.insertAdjacentHTML("beforeend", '<div class="canvas-skip">الجسم ثلاثي الأبعاد مطفّي حيت الإنترنت ضعيف. التمارين كلها كتخدم عادي.</div>');
-      }
-      return;
-    }
-    const failNote = (el) => {
-      const wrap = el.parentElement;
-      if (!wrap || wrap.querySelector(".canvas-fail")) return;
-      const mm = D.muscles.filter((x) => x.id === id)[0] || {};
-      const hint = wrap.querySelector(".canvas-hint");
-      if (hint) hint.remove();
-      if (el.id === "body3d") el.remove();
-      wrap.insertAdjacentHTML("beforeend",
-        `<img class="canvas-photo" src="${mm.img || "assets/img/chest.jpg"}" alt="${esc(mm.ar || "")}">` +
-        '<div class="canvas-fail">ما قدرناش نشعلو الجسم 3D دابا · هادي صورة العضلة، والتمارين كلها كتخدم عادي</div>');
-    };
-    const use = (B) => {
-      const c = $("#body3d");
-      if (!B || !c || c.dataset.init === "1") return;
-      const ok = B.init(c, id);
-      c.dataset.init = ok ? "1" : "0";
-      if (!ok) { failNote(c); return; }
-      // a lost context or a load that never lands must end on the photo, never on a spinner
-      c.addEventListener("webglcontextlost", () => failNote(c), { once: true });
-      setTimeout(() => {
-        if (!c.parentElement) return;
-        const still = c.parentElement.querySelector(".canvas-load");
-        if (still) failNote(c);
-      }, 12000);
-    };
-    const runLegacy = () => {
-      const c = $("#body3d");
-      if (!c || !window.Body3D_LEGACY) return;
-      const fresh = document.createElement("canvas");
-      fresh.id = "body3d";
-      fresh.setAttribute("aria-label", c.getAttribute("aria-label") || "");
-      c.replaceWith(fresh);
-      const ok = window.Body3D_LEGACY.init(fresh, id);
-      fresh.dataset.init = ok ? "1" : "0";
-      if (!ok) failNote(fresh);
-    };
-    const withLegacy = () => {
-      if (window.THREE) { runLegacy(); return; }
-      const tag = document.createElement("script");
-      tag.src = "assets/vendor/three.min.js";
-      tag.onload = runLegacy;
-      tag.onerror = () => { const c = $("#body3d"); if (c) failNote(c); };
-      document.head.appendChild(tag);
-    };
-    window.addEventListener("body3d-failed", withLegacy, { once: true });
-    if (window.Body3D) { use(window.Body3D); return; }
-    let settled = false;
-    const pick = () => {
-      if (settled) return;
-      settled = true;
-      use(window.Body3D || window.Body3D_LEGACY);
-    };
-    window.addEventListener("body3d-ready", pick, { once: true });
-    setTimeout(pick, 2500);
   }
 
   function afterMusic() {
@@ -1896,7 +1855,6 @@
     // library loads after the first screen is painted, never blocks it
     setTimeout(() => {
       // warm the 3D model into the service worker cache so a muscle page opens with it ready
-      if ("serviceWorker" in navigator) fetch("assets/model/ecorche-muscles.meshopt.glb").catch(() => {});
       loadCatalog().then(() => {
         if (/^#?(home|muscles)?$/.test(location.hash)) route();
       }).catch(() => {});
