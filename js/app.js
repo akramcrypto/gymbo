@@ -1120,6 +1120,8 @@
     return icons[i % icons.length];
   }
 
+  const initial = (name) => (window.I18N ? window.I18N.initial(name) : String(name).slice(0, 1));
+
   /* ---------------- plate calculator ---------------- */
   const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
   const BARS = [20, 15, 10];
@@ -1248,7 +1250,7 @@
   function recipeCard(r) {
     const art = r.img
       ? `<img src="${r.img}" alt="${esc(r.name)}" loading="lazy">`
-      : `<div class="recipe-art" aria-hidden="true"><span>${esc((r.name || "?").slice(0, 1))}</span></div>`;
+      : `<div class="recipe-art" aria-hidden="true"><span>${esc(initial(r.name || "?"))}</span></div>`;
     return `<button class="recipe" type="button" data-recipe="${r.id}">
       <div class="recipe-img">${art}<span class="tag ${r.type}">${foodLabel(r.type)}</span></div>
       <div class="recipe-body">
@@ -1727,7 +1729,7 @@
     const p = state.profile || {};
     openSheet("الحساب", `
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
-        <div style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#7d39eb,#2a1160);display:grid;place-items:center;font-weight:800">${p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((p.name || "أ").slice(0, 1))}</div>
+        <div style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#7d39eb,#2a1160);display:grid;place-items:center;font-weight:800">${p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(initial(p.name || "أ"))}</div>
         <div><b style="font-size:15px">${esc(p.name || "رياضي")}</b><div style="color:var(--muted);font-size:12px">${esc(p.email || (state.local ? "حساب محلي فهاد التيليفون" : ""))}</div></div>
       </div>
       <div class="switch"><div><b>الإشعارات</b><span>${state.settings.notify ? "مفعّلة" : "مطفية"}</span></div><button class="toggle ${state.settings.notify ? "on" : ""}" id="p-notify" type="button"></button></div>
@@ -1809,7 +1811,7 @@
     if (langBtn && window.I18N) langBtn.addEventListener("click", () => window.I18N.set(window.I18N.lang === "en" ? "ar" : "en"));
     const bell = $("#btn-bell");
     if (bell) bell.addEventListener("click", () => {
-      $("#bell-dot").hidden = true;
+      const bd = $("#bell-dot"); if (bd) bd.hidden = true;
       location.hash = "#schedule";
       setTimeout(() => { if (!state.settings.notify) enableNotifications().then(() => route()); }, 300);
     });

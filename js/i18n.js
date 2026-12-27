@@ -151,24 +151,24 @@
 
   /* static markup already in index.html / 404.html */
   function translateStatic(root) {
-    if (lang !== "en") return;
-    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-    var n;
-    while ((n = walker.nextNode())) {
-      if (AR.test(n.nodeValue)) {
-        var t = tr(n.nodeValue);
-        if (t !== n.nodeValue) n.nodeValue = t;
-      }
-    }
-    var els = root.querySelectorAll("[placeholder],[aria-label],[title],[alt]");
-    for (var i = 0; i < els.length; i++) {
-      ["placeholder", "aria-label", "title", "alt"].forEach(function (a) {
-        var v = els[i].getAttribute(a);
-        if (v && AR.test(v)) {
-          var t = tr(v);
-          if (t !== v) els[i].setAttribute(a, t);
+    if (lang !== "en" || !root) return;
+    var all = root.getElementsByTagName("*");
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      var kids = el.childNodes;
+      for (var j = 0; j < kids.length; j++) {
+        var n = kids[j];
+        if (n.nodeType === 3 && AR.test(n.nodeValue)) {
+          var t = tr(n.nodeValue);
+          if (t !== n.nodeValue) n.nodeValue = t;
         }
-      });
+      }
+      if (el.hasAttribute) {
+        ["placeholder", "aria-label", "title", "alt"].forEach(function (a) {
+          var v = el.getAttribute(a);
+          if (v && AR.test(v)) { var t2 = tr(v); if (t2 !== v) el.setAttribute(a, t2); }
+        });
+      }
     }
   }
 
@@ -196,7 +196,12 @@
       try { localStorage.setItem(STORE, next === "en" ? "en" : "ar"); } catch (e) {}
       location.reload();
     },
-    miss: function () { return MISS.slice(); }
+    miss: function () { return MISS.slice(); },
+    initial: function (name) {
+      var out = lang === "en" ? tr(String(name)) : String(name);
+      var m = out.match(/[A-Za-z\u0600-\u06FF]/);
+      return (m ? m[0] : "").toUpperCase();
+    }
   };
   window.t = tr;
 })();
