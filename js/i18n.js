@@ -10,7 +10,7 @@
     if (localStorage.getItem(STORE) === "en") lang = "en";
   } catch (e) {}
 
-  var EN = window.EN || {};
+  function dict() { return window.EN || null; }
   var MISS = [];
 
   function norm(s) {
@@ -57,7 +57,8 @@
     if (lang !== "en" || typeof s !== "string") return s;
     var t = norm(s);
     if (!t) return s;
-    if (Object.prototype.hasOwnProperty.call(EN, t)) return EN[t];
+    var D = dict();
+    if (D && Object.prototype.hasOwnProperty.call(D, t)) return D[t];
     if (!AR.test(t)) return s;
     for (var i = 0; i < PATTERNS.length; i++) {
       var m = t.match(PATTERNS[i][0]);
@@ -189,7 +190,20 @@
 
   } catch (e) { if (window.console) console.warn("i18n patch", e); }
 
+  function ensureDict() {
+    if (window.EN) return true;
+    try {
+      if (sessionStorage.getItem("gymbo.enTried")) return false;
+      sessionStorage.setItem("gymbo.enTried", "1");
+    } catch (e) {}
+    var sc = document.createElement("script");
+    sc.src = "js/en.js";
+    sc.onload = function () { location.reload(); };
+    document.head.appendChild(sc);
+    return false;
+  }
   function boot() {
+    if (lang === "en" && !ensureDict()) return;
     translateStatic(document.body);
   }
   if (document.readyState === "loading") {
