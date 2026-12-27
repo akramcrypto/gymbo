@@ -794,7 +794,7 @@
     if (!ANATOMY[m.id]) return "";
     return `<div class="canvas-wrap anatomy">
         <span class="canvas-label">${esc(m.ar)} · ${esc(m.fr)}</span>
-        <img class="anatomy-img" src="assets/img/body/${esc(m.id)}.webp?v=4" alt="رسم تشريحي للعضلة ${esc(m.ar)}" loading="lazy" decoding="async">
+        <img class="anatomy-img" src="assets/img/body/${esc(m.id)}.webp?v=5" alt="رسم تشريحي للعضلة ${esc(m.ar)}" loading="lazy" decoding="async">
         <span class="canvas-hint">العضلة المستهدفة بالليمون</span>
       </div>`;
   }
