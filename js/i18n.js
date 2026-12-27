@@ -103,6 +103,21 @@
   }
   applyRoot();
 
+  window.I18N = {
+    lang: lang,
+    t: tr,
+    html: trHtml,
+    translateStatic: translateStatic,
+    set: function (next) {
+      try { localStorage.setItem(STORE, next === "en" ? "en" : "ar"); } catch (e) {}
+      location.reload();
+    },
+    miss: function () { return MISS.slice(); }
+  };
+  window.t = tr;
+
+  try {
+
   /* ---------- intercept the ways text reaches the page ---------- */
   if (lang === "en") {
     var d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
@@ -171,6 +186,8 @@
       });
     }
   }
+
+  } catch (e) { if (window.console) console.warn("i18n patch", e); }
 
   function boot() {
     translateStatic(document.body);
