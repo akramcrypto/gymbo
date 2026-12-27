@@ -789,7 +789,7 @@
 
   // Sourced Anatomography (DBCLS) stills, recoloured to the site lime. Only muscles with a verified
   // file from that family are listed; the rest keep the photo hero.
-  const ANATOMY = { chest: 1, back: 1, glutes: 1, legs: 1 };
+  const ANATOMY = { chest: 1, back: 1, glutes: 1 };
   function anatomyBlock(m) {
     if (!ANATOMY[m.id]) return "";
     return `<div class="canvas-wrap anatomy">
@@ -1408,8 +1408,7 @@
     files: [
       { f: "chest", m: "الصدر", view: "أمام", u: "https://commons.wikimedia.org/wiki/File:202304_Pectoralis_major_muscle.svg" },
       { f: "back", m: "الظهر", view: "خلف", u: "https://commons.wikimedia.org/wiki/File:202304_Latissimus_dorsi_muscle.svg" },
-      { f: "glutes", m: "الجلوتيس", view: "خلف", u: "https://commons.wikimedia.org/wiki/File:202304_Gluteus_maximus_muscle.svg" },
-      { f: "legs", m: "الأرجل", view: "أمام", u: "https://commons.wikimedia.org/wiki/File:202304_Quadriceps_femoris_muscle.svg" }
+      { f: "glutes", m: "الجلوتيس", view: "خلف", u: "https://commons.wikimedia.org/wiki/File:202304_Gluteus_maximus_muscle.svg" }
     ]
   };
 
