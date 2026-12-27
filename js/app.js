@@ -787,14 +787,14 @@
     ${footerNote()}`;
   }
 
-  // Anatomy panel paused: the rendered stills did not meet the bar, so muscle pages show the photo hero
-  // until the sourced Anatomography set lands. Flip a muscle back to 1 when its image is verified.
-  const ANATOMY = {};
+  // Sourced Anatomography (DBCLS) stills, recoloured to the site lime. Only muscles with a verified
+  // file from that family are listed; the rest keep the photo hero.
+  const ANATOMY = { chest: 1, back: 1, glutes: 1, legs: 1 };
   function anatomyBlock(m) {
     if (!ANATOMY[m.id]) return "";
     return `<div class="canvas-wrap anatomy">
         <span class="canvas-label">${esc(m.ar)} · ${esc(m.fr)}</span>
-        <img class="anatomy-img" src="assets/img/body/${esc(m.id)}.webp?v=1" alt="رسم تشريحي للعضلة ${esc(m.ar)}" loading="lazy" decoding="async">
+        <img class="anatomy-img" src="assets/img/body/${esc(m.id)}.webp?v=2" alt="رسم تشريحي للعضلة ${esc(m.ar)}" loading="lazy" decoding="async">
         <span class="canvas-hint">العضلة المستهدفة بالليمون</span>
       </div>`;
   }
@@ -1398,21 +1398,18 @@
   }
 
   const ANATOMY_CREDIT = {
-    source: "Écorché (Charleeh)", repo: "https://github.com/Charleeh/ecorche",
-    license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    source: "Anatomography / DBCLS on Wikimedia Commons",
+    repo: "https://commons.wikimedia.org/wiki/Category:Life_science_images_from_DBCLS",
+    license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
     basedOn: [
-      { name: "BodyParts3D, © The Database Center for Life Science", license: "CC BY 4.0", url: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html" },
-      { name: "Z-Anatomy (Gauthier Kervyn)", license: "CC BY-SA 4.0", url: "https://www.z-anatomy.com/" }
+      { name: "BodyParts3D, © The Database Center for Life Science (DBCLS)", license: "CC BY 4.0", url: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html" }
     ],
+    note: "الصور معدّلة: العضلة المستهدفة تبدّلت من الأصفر لليمون الموقع. الصور المشتقة كتبقى تحت نفس الرخصة CC BY 4.0.",
     files: [
-      { f: "assets/img/body/chest.webp", m: "الصدر", view: "أمام" },
-      { f: "assets/img/body/back.webp", m: "الظهر", view: "خلف" },
-      { f: "assets/img/body/shoulders.webp", m: "الأكتاف", view: "أمام" },
-      { f: "assets/img/body/biceps.webp", m: "البايسبس", view: "أمام" },
-      { f: "assets/img/body/triceps.webp", m: "الترايسبس", view: "خلف" },
-      { f: "assets/img/body/legs.webp", m: "الأرجل", view: "أمام" },
-      { f: "assets/img/body/glutes.webp", m: "الجلوتيس", view: "خلف" },
-      { f: "assets/img/body/abs.webp", m: "البطن", view: "أمام" }
+      { f: "chest", m: "الصدر", view: "أمام", u: "https://commons.wikimedia.org/wiki/File:202304_Pectoralis_major_muscle.svg" },
+      { f: "back", m: "الظهر", view: "خلف", u: "https://commons.wikimedia.org/wiki/File:202304_Latissimus_dorsi_muscle.svg" },
+      { f: "glutes", m: "الجلوتيس", view: "خلف", u: "https://commons.wikimedia.org/wiki/File:202304_Gluteus_maximus_muscle.svg" },
+      { f: "legs", m: "الأرجل", view: "أمام", u: "https://commons.wikimedia.org/wiki/File:202304_Quadriceps_femoris_muscle.svg" }
     ]
   };
 
@@ -1420,10 +1417,10 @@
     if (!Object.keys(ANATOMY).length) return;
     const box = $("#anatomy-credits");
     if (!box) return;
-    const li = ANATOMY_CREDIT.files.map((r) => `<li><b>${esc(r.m)}</b> — ${esc(r.f)} · ${esc(r.view)}</li>`).join("");
+    const li = ANATOMY_CREDIT.files.map((r) => `<li><b>${esc(r.m)}</b> — ${esc(r.view)} · <a href="${esc(r.u)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(r.u.replace("https://commons.wikimedia.org/wiki/File:", ""))}</a></li>`).join("");
     const based = ANATOMY_CREDIT.basedOn.map((b) => `<a href="${esc(b.url)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(b.name)}</a> · ${esc(b.license)}`).join(" + ");
     box.innerHTML = `<label>رسومات التشريح (${ANATOMY_CREDIT.files.length})</label><ul class="credits-list">${li}</ul>
-      <p style="color:var(--muted-2);font-size:11.5px;line-height:1.9">المصدر: <a href="${esc(ANATOMY_CREDIT.repo)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(ANATOMY_CREDIT.source)}</a> · الرخصة: <a href="${esc(ANATOMY_CREDIT.licenseUrl)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(ANATOMY_CREDIT.license)}</a><br>مبني على: ${based}</p>`;
+      <p style="color:var(--muted-2);font-size:11.5px;line-height:1.9">المصدر: <a href="${esc(ANATOMY_CREDIT.repo)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(ANATOMY_CREDIT.source)}</a> · الرخصة: <a href="${esc(ANATOMY_CREDIT.licenseUrl)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(ANATOMY_CREDIT.license)}</a><br>مبني على: ${based}<br>${esc(ANATOMY_CREDIT.note)}</p>`;
   }
 
   function creditsSheet() {
