@@ -791,9 +791,9 @@
   function anatomyBlock(m) {
     if (!ANATOMY[m.id]) return "";
     return `<div class="canvas-wrap anatomy">
+        <span class="canvas-label">${esc(m.ar)} · ${esc(m.fr)}</span>
         <img class="anatomy-img" src="assets/img/body/${esc(m.id)}.webp?v=1" alt="رسم تشريحي للعضلة ${esc(m.ar)}" loading="lazy" decoding="async">
-        <div class="canvas-label">${esc(m.ar)} · ${esc(m.fr)}</div>
-        <div class="canvas-hint">العضلة المستهدفة بالليمون</div>
+        <span class="canvas-hint">العضلة المستهدفة بالليمون</span>
       </div>`;
   }
 
