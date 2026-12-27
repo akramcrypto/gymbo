@@ -477,7 +477,7 @@
     const firstName = (p.name || "رياضي").split(" ")[0];
     const todayIdx = new Date().getDay();
     const todayCount = state.sessions.filter((s) => s.day === todayIdx).length;
-    const machineCount = CAT.total || 287;
+    const machineCount = CAT.total ? String(CAT.total) : "—";
     const conn = navigator.connection || {};
     const lightNet = conn.saveData === true || /(^|-)(2g|3g)$/.test(conn.effectiveType || "") || /[?&]slownet=1/.test(location.search);
     return `
