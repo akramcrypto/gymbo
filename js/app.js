@@ -809,7 +809,7 @@
         <span class="eyebrow">${esc(m.fr)}</span>
         <h1>${esc(m.ar)}</h1>
         <p>${esc(m.desc)}</p>
-        <div class="chips"><span class="pill green" id="muscle-count">${n ? n + " تمرين" : "…"}</span><span class="pill">تشريح</span></div>
+        <div class="chips"><span class="pill green" id="muscle-count">${n ? n + " تمرين" : "…"}</span>${ANATOMY[m.id] ? '<span class="pill">تشريح</span>' : ""}</div>
       </div>
       ${anatomyBlock(m)}
     </section>
