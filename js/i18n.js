@@ -1,6 +1,7 @@
 /* gymbo — i18n: one keyed translation layer.
-   Arabic source strings are the keys; window.EN holds the English.
-   Loaded before app.js. Nothing else in the app needs to know about language. */
+   Arabic source strings are the keys; window.EN (js/en.js) holds the English.
+   Loaded before app.js. The API is published first so a failure anywhere in the
+   hooks can never take the whole layer down with it. */
 (function () {
   "use strict";
   var STORE = "gymbo.lang";
@@ -10,31 +11,30 @@
     if (localStorage.getItem(STORE) === "en") lang = "en";
   } catch (e) {}
 
-  var EN = window.EN || {};
   var MISS = [];
 
   function norm(s) {
     return String(s).replace(/\s+/g, " ").trim();
   }
 
-  /* phrases built at runtime around numbers */
+  /* phrases built at runtime around numbers and names */
   var PATTERNS = [
-    [/^(\d+)ي$/, function (m) { return m[1] + "d"; }],
-    [/^(.+) · من بعد (\d+) يوم$/, function (m) { return tr(m[1]) + " · in " + m[2] + "d"; }],
-    [/^(.+) · من بعد (\d+) ساعة و (\d+) دقيقة$/, function (m) { return tr(m[1]) + " · in " + m[2] + "h " + m[3] + "m"; }],
-    [/^(.+) · من بعد (\d+) دقيقة$/, function (m) { return tr(m[1]) + " · in " + m[2] + "m"; }],
-    [/^(.+) · من بعد (\d+) ساعة$/, function (m) { return tr(m[1]) + " · in " + m[2] + "h"; }],
     [/^(\d+) تمرين$/, function (m) { return m[1] + " exercises"; }],
     [/^(\d+) وصفة بالماكروز ديالها$/, function (m) { return m[1] + " recipes with macros"; }],
     [/^(\d+) حصة مسجلة$/, function (m) { return m[1] + " sessions logged"; }],
     [/^(\d+) حصة$/, function (m) { return m[1] + (m[1] === "1" ? " session" : " sessions"); }],
     [/^(\d+) ث$/, function (m) { return m[1] + "s"; }],
     [/^(\d+) كغ$/, function (m) { return m[1] + " kg"; }],
+    [/^(\d+)ي$/, function (m) { return m[1] + "d"; }],
     [/^(\d+) كغ إلا زدتي پلاكة 1.25 فكل جيهة\.$/, function (m) { return m[1] + " kg if you add a 1.25 plate per side."; }],
     [/^من بعد (\d+) يوم$/, function (m) { return "in " + m[1] + (m[1] === "1" ? " day" : " days"); }],
     [/^من بعد (\d+) ساعة و (\d+) دقيقة$/, function (m) { return "in " + m[1] + "h " + m[2] + "m"; }],
     [/^من بعد (\d+) دقيقة$/, function (m) { return "in " + m[1] + " min"; }],
     [/^زيد (\d+) آخرين$/, function (m) { return "Show " + m[1] + " more"; }],
+    [/^(.+) · من بعد (\d+) يوم$/, function (m) { return tr(m[1]) + " · in " + m[2] + "d"; }],
+    [/^(.+) · من بعد (\d+) ساعة و (\d+) دقيقة$/, function (m) { return tr(m[1]) + " · in " + m[2] + "h " + m[3] + "m"; }],
+    [/^(.+) · من بعد (\d+) دقيقة$/, function (m) { return tr(m[1]) + " · in " + m[2] + "m"; }],
+    [/^(.+) · من بعد (\d+) ساعة$/, function (m) { return tr(m[1]) + " · in " + m[2] + "h"; }],
     [/^الوزن اللي دخلت \((\d+(?:\.\d+)?) كغ\) قل من البار \((\d+(?:\.\d+)?) كغ\)\. زيد فالوزن ولا اختار بار أخف\.$/, function (m) {
       return "The weight you entered (" + m[1] + " kg) is less than the bar (" + m[2] + " kg). Add weight or pick a lighter bar.";
     }],
@@ -42,11 +42,8 @@
       return m[1] + " kg can't be made exactly with these plates. Closest weight: ";
     }],
     [/^\(ناقص (\d+(?:\.\d+)?) كغ\)$/, function (m) { return "(short " + m[1] + " kg)"; }],
-    [/^([\d.]+)% على آخر مرة$/, function (m) { return m[1] + "% on last time"; }],
-    [/^↑ \+(\d+)% على آخر مرة$/, function (m) { return "↑ +" + m[1] + "% on last time"; }],
-    [/^↓ (\d+)% على آخر مرة$/, function (m) { return "↓ " + m[1] + "% on last time"; }],
-    [/^آخر مرة (.+): (.+)$/, function (m) { return "Last time " + tr(m[1]) + ": " + m[2]; }]
     [/^آخر مرة (.+):$/, function (m) { return "Last time " + m[1] + ":"; }],
+    [/^آخر مرة (.+): (.+)$/, function (m) { return "Last time " + tr(m[1]) + ": " + m[2]; }],
     [/^رسم تشريحي للعضلة (.+)$/, function (m) { return "Anatomy drawing of the " + tr(m[1]) + " muscle"; }],
     [/^(.*) — أمام · (.+)$/, function (m) { return tr(m[1]) + " — front · " + m[2]; }],
     [/^(.*) — خلف · (.+)$/, function (m) { return tr(m[1]) + " — back · " + m[2]; }],
@@ -57,8 +54,9 @@
     if (lang !== "en" || typeof s !== "string") return s;
     var t = norm(s);
     if (!t) return s;
+    var D = window.EN;
+    if (D && Object.prototype.hasOwnProperty.call(D, t)) return D[t];
     if (!AR.test(t)) return s;
-    if (Object.prototype.hasOwnProperty.call(EN, t)) return EN[t];
     for (var i = 0; i < PATTERNS.length; i++) {
       var m = t.match(PATTERNS[i][0]);
       if (m) return PATTERNS[i][1](m);
@@ -67,13 +65,8 @@
     return s;
   }
 
-  /* ---------- attributes that carry words ---------- */
   var ATTRS = { placeholder: 1, "aria-label": 1, title: 1, alt: 1, content: 1 };
-  function trAttr(name, value) {
-    return ATTRS[name] ? tr(value) : value;
-  }
 
-  /* ---------- html strings: translate text runs, leave tags alone ---------- */
   var TAG = /(<[^>]*>)/;
   function trHtml(html) {
     if (lang !== "en" || typeof html !== "string" || !AR.test(html)) return html;
@@ -95,63 +88,10 @@
     return parts.join("");
   }
 
-  function applyRoot() {
-    var el = document.documentElement;
-    el.lang = lang;
-    el.dir = lang === "en" ? "ltr" : "rtl";
-    el.setAttribute("data-lang", lang);
-  }
-  applyRoot();
-
-  /* ---------- intercept the ways text reaches the page ---------- */
-  if (lang === "en") {
-    var d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
-    if (d && d.set) {
-      Object.defineProperty(Element.prototype, "innerHTML", {
-        configurable: true,
-        get: d.get,
-        set: function (v) { d.set.call(this, trHtml(v)); }
-      });
-    }
-    var iha = Element.prototype.insertAdjacentHTML;
-    if (iha) {
-      Element.prototype.insertAdjacentHTML = function (pos, v) {
-        return iha.call(this, pos, trHtml(v));
-      };
-    }
-    var tc = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
-    if (tc && tc.set) {
-      Object.defineProperty(Node.prototype, "textContent", {
-        configurable: true,
-        get: tc.get,
-        set: function (v) { tc.set.call(this, typeof v === "string" ? tr(v) : v); }
-      });
-    }
-    var nv = Object.getOwnPropertyDescriptor(Node.prototype, "nodeValue");
-    if (nv && nv.set) {
-      Object.defineProperty(Node.prototype, "nodeValue", {
-        configurable: true,
-        get: nv.get,
-        set: function (v) { nv.set.call(this, typeof v === "string" ? tr(v) : v); }
-      });
-    }
-    var sa = Element.prototype.setAttribute;
-    Element.prototype.setAttribute = function (n, v) {
-      return sa.call(this, n, trAttr(String(n).toLowerCase(), v));
-    };
-    var td = Object.getOwnPropertyDescriptor(Document.prototype, "title");
-    if (td && td.set) {
-      Object.defineProperty(Document.prototype, "title", {
-        configurable: true,
-        get: td.get,
-        set: function (v) { td.set.call(this, tr(v)); }
-      });
-    }
-  }
-
-  /* static markup already in index.html / 404.html */
+  /* walk the real DOM: every text node and every word-bearing attribute */
   function translateStatic(root) {
-    if (lang !== "en" || !root) return;
+    if (lang !== "en" || !root) return 0;
+    var hit = 0;
     var all = root.getElementsByTagName("*");
     for (var i = 0; i < all.length; i++) {
       var el = all[i];
@@ -160,48 +100,128 @@
         var n = kids[j];
         if (n.nodeType === 3 && AR.test(n.nodeValue)) {
           var t = tr(n.nodeValue);
-          if (t !== n.nodeValue) n.nodeValue = t;
+          if (t !== n.nodeValue) { n.nodeValue = t; hit++; }
         }
       }
-      if (el.hasAttribute) {
-        ["placeholder", "aria-label", "title", "alt"].forEach(function (a) {
+      if (el.getAttribute) {
+        for (var a in ATTRS) {
           var v = el.getAttribute(a);
-          if (v && AR.test(v)) { var t2 = tr(v); if (t2 !== v) el.setAttribute(a, t2); }
-        });
+          if (v && AR.test(v)) {
+            var t2 = tr(v);
+            if (t2 !== v) { el.setAttribute(a, t2); hit++; }
+          }
+        }
       }
     }
+    return hit;
   }
 
-  function boot() {
-    translateStatic(document.body);
-    var b = document.getElementById("btn-lang");
-    if (b) b.textContent = lang === "en" ? "عربي" : "EN";
+  function applyRoot() {
+    var el = document.documentElement;
+    el.lang = lang;
+    el.dir = lang === "en" ? "ltr" : "rtl";
+    el.setAttribute("data-lang", lang);
   }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
-  window.addEventListener("load", function () {
-    translateStatic(document.body);
-    setTimeout(function () { translateStatic(document.body); }, 400);
-  });
 
+  /* ---- the API first, so nothing below can take it down ---- */
   window.I18N = {
     lang: lang,
     t: tr,
     html: trHtml,
     translateStatic: translateStatic,
-    set: function (next) {
-      try { localStorage.setItem(STORE, next === "en" ? "en" : "ar"); } catch (e) {}
-      location.reload();
-    },
-    miss: function () { return MISS.slice(); },
     initial: function (name) {
       var out = lang === "en" ? tr(String(name)) : String(name);
       var m = out.match(/[A-Za-z\u0600-\u06FF]/);
       return (m ? m[0] : "").toUpperCase();
-    }
+    },
+    set: function (next) {
+      try { localStorage.setItem(STORE, next === "en" ? "en" : "ar"); } catch (e) {}
+      location.reload();
+    },
+    miss: function () { return MISS.slice(); }
   };
   window.t = tr;
+  window.__I18N_ERR = "";
+
+  try { applyRoot(); } catch (e) { window.__I18N_ERR += "root:" + e + " "; }
+
+  /* ---- hooks: every way text reaches the page ---- */
+  if (lang === "en") {
+    try {
+      var d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+      if (d && d.set) {
+        Object.defineProperty(Element.prototype, "innerHTML", {
+          configurable: true,
+          get: d.get,
+          set: function (v) { d.set.call(this, trHtml(v)); }
+        });
+      }
+    } catch (e) { window.__I18N_ERR += "innerHTML:" + e + " "; }
+    try {
+      var iha = Element.prototype.insertAdjacentHTML;
+      if (iha) {
+        Element.prototype.insertAdjacentHTML = function (pos, v) {
+          return iha.call(this, pos, trHtml(v));
+        };
+      }
+    } catch (e) { window.__I18N_ERR += "iah:" + e + " "; }
+    try {
+      var tc = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
+      if (tc && tc.set) {
+        Object.defineProperty(Node.prototype, "textContent", {
+          configurable: true,
+          get: tc.get,
+          set: function (v) { tc.set.call(this, typeof v === "string" ? tr(v) : v); }
+        });
+      }
+    } catch (e) { window.__I18N_ERR += "textContent:" + e + " "; }
+    try {
+      var nv = Object.getOwnPropertyDescriptor(Node.prototype, "nodeValue");
+      if (nv && nv.set) {
+        Object.defineProperty(Node.prototype, "nodeValue", {
+          configurable: true,
+          get: nv.get,
+          set: function (v) { nv.set.call(this, typeof v === "string" ? tr(v) : v); }
+        });
+      }
+    } catch (e) { window.__I18N_ERR += "nodeValue:" + e + " "; }
+    try {
+      var sa = Element.prototype.setAttribute;
+      Element.prototype.setAttribute = function (n, v) {
+        return sa.call(this, n, ATTRS[String(n).toLowerCase()] ? tr(v) : v);
+      };
+    } catch (e) { window.__I18N_ERR += "setAttribute:" + e + " "; }
+    try {
+      var td = Object.getOwnPropertyDescriptor(Document.prototype, "title");
+      if (td && td.set) {
+        Object.defineProperty(Document.prototype, "title", {
+          configurable: true,
+          get: td.get,
+          set: function (v) { td.set.call(this, tr(v)); }
+        });
+      }
+    } catch (e) { window.__I18N_ERR += "title:" + e + " "; }
+  }
+
+  /* ---- the static markup, now and once the page has settled ---- */
+  function pass(where) {
+    try {
+      translateStatic(document.body);
+    } catch (e) {
+      window.__I18N_ERR += where + ":" + e + " ";
+    }
+  }
+
+  function boot() {
+    pass("boot");
+    window.setTimeout(function () { pass("t400"); }, 400);
+    window.setTimeout(function () { pass("t1200"); }, 1200);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+  window.addEventListener("load", function () { pass("load"); });
 })();
