@@ -787,7 +787,9 @@
     ${footerNote()}`;
   }
 
-  const ANATOMY = { chest: 1, back: 1, shoulders: 1, biceps: 1, triceps: 1, legs: 1, glutes: 1, abs: 1 };
+  // Anatomy panel paused: the rendered stills did not meet the bar, so muscle pages show the photo hero
+  // until the sourced Anatomography set lands. Flip a muscle back to 1 when its image is verified.
+  const ANATOMY = {};
   function anatomyBlock(m) {
     if (!ANATOMY[m.id]) return "";
     return `<div class="canvas-wrap anatomy">
@@ -1415,6 +1417,7 @@
   };
 
   function paintAnatomyCredits() {
+    if (!Object.keys(ANATOMY).length) return;
     const box = $("#anatomy-credits");
     if (!box) return;
     const li = ANATOMY_CREDIT.files.map((r) => `<li><b>${esc(r.m)}</b> — ${esc(r.f)} · ${esc(r.view)}</li>`).join("");
