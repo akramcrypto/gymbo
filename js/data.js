@@ -100,6 +100,7 @@ window.DATA = {
       "id": "r3",
       "type": "pre",
       "name": "سموذي التمر والحليب",
+      "img": "assets/img/rec/r3.webp",
       "when": "قبل الحصة بساعة",
       "kcal": 290,
       "protein": 12,
@@ -117,7 +118,13 @@ window.DATA = {
         "إلا كان خفيف بزاف، زيد شوفان.",
         "شربو 45 دقيقة قبل الحصة."
       ],
-      "tip": "سريع وساهل إلا كنت خارج الدار."
+      "tip": "سريع وساهل إلا كنت خارج الدار.",
+      "credit": {
+        "title": "Date Milkshake.jpg",
+        "author": "Lilian Wagdy",
+        "license": "CC BY 2.0",
+        "page": "https://commons.wikimedia.org/wiki/File:Date_Milkshake.jpg"
+      }
     },
     {
       "id": "r4",
