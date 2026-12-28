@@ -314,9 +314,8 @@
   function medical(t) { return anySub(t, MED_SUB) || anyWord(t, MED_WORD); }
   function medicalAnswer() {
     return {
-      html: "<b>" + esc(L("هادشي ديال طبيب، ماشي تطبيق.", "That belongs to a doctor, not an app.")) + "</b> " +
-        esc(L("الوجع، الإصابة، الأدوية والمكمّلات ما كنجاوبش عليهم. حبس الحصة، وما تدرّبش على الوجع، وشوف طبيب.",
-          "I don't answer on pain, injuries, medicines or supplements. Stop the session, don't train through it, and see a doctor.")) +
+      html: esc(L("هادشي خاصو طبيب. أنا كنعاونك فالحصص والماكلة، والوجع ما نعالجوش. ما تدرّبش على الوجع، وإلا بقا شوف طبيب.",
+          "That's for a doctor. I help with sessions and food; I don't treat pain. Don't train through it, and if it stays, see a doctor.")) +
         srcLine([L("حدود المدرب", "coach limits")])
     };
   }
@@ -802,7 +801,7 @@
   function capabilities() {
     return {
       html: "<b>" + esc(L("أنا المدرب ديال gymbo.", "I'm the gymbo coach.")) + "</b><br>" +
-        esc(L("كنجاوب على هاد الحوايج، ومن داتا التطبيق بوحدها:", "I answer these, and only from the app's own data:")) +
+        esc(L("كنجاوب على هاد الحوايج، ومن داخل التطبيق بوحدها:", "I answer these, and only from inside the app:")) +
         "<ul>" +
         "<li>" + esc(L("شنو ندير اليوم، وشنو الحصة الجاية", "What to train today, and what's next")) + "</li>" +
         "<li>" + esc(L("شنو درت هاد السيمانة (من السجل ديالك)", "What you did this week (from your log)")) + "</li>" +
@@ -1009,7 +1008,7 @@
       '<div class="coach-panel">' +
       '<div class="coach-head">' +
       '<span class="coach-ico">' + MARK + "</span>" +
-      "<div><h2>" + esc(L("المدرب", "Coach")) + "</h2><p>" + esc(L("من داتا التطبيق، بلا إنترنت", "From the app's own data, offline")) + "</p></div>" +
+      "<div><h2>" + esc(L("المدرب", "Coach")) + "</h2><p>" + esc(L("من داخل التطبيق، بلا إنترنت", "From inside the app, offline")) + "</p></div>" +
       '<button class="icon-btn coach-x" type="button" aria-label="' + esc(L("سد", "Close")) + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
       "</div>" +
       '<div class="coach-log" id="coach-log" aria-live="polite"></div>' +

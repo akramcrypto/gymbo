@@ -586,8 +586,8 @@
       </div>
       <div class="next-body">
         <span class="label">${topLabel}</span>
-        <h3>${mu ? esc(mu.ar) : "حصة"} <span class="time num">${esc(n.session.time)}</span></h3>
-        <p>${esc(D.days[n.session.day])} · ${label}</p>
+        <h3>${mu ? esc(mu.ar) : "حصة"}</h3>
+        <p><span class="time num">${esc(n.session.time)}</span> · ${esc(D.days[n.session.day])} · ${label}</p>
       </div>
     </div>`;
   }
