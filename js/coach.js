@@ -761,19 +761,51 @@
     if (anyWord(t, K.today)) return "today";
     return "";
   }
-  /* ---- optional language-model layer: OFF by default, no endpoint = no network ---- */
-  var LLM_URL = "";   /* e.g. "https://gymbo-coach.<his-account>.workers.dev/ask" — never an API key here */
-  function llm(t, kind) {
-    if (!LLM_URL || !kind) return Promise.resolve(null);
+  /* ---- the model layer: the worker holds the key, this page only holds its URL ---- */
+  var LLM_URL = "https://gymbo-coach.akram-gymbo.workers.dev";
+  var LLM_BUSY = /مشغول|busy/i;      /* the daily cap: the matcher answers instead, never this line */
+  function contextLine(st) {
+    var out = [];
+    try {
+      var nx = nextUp(st);
+      if (nx && nx.s) out.push("next session: " + nx.s.time + " " + dayName(nx.s.day) + " " + muscleName(nx.s.muscle));
+      var plan = (st.sessions || []).filter(function (x) { return !x.example; }).length;
+      if (plan) out.push("sessions in his plan: " + plan);
+      var ids = Object.keys(st.logs || {});
+      if (ids.length) out.push("exercises with logged sets: " + ids.length);
+    } catch (e) {}
+    out.push("interface language: " + (EN ? "en" : "ar") + "; keep the reply to 2 short sentences, no greeting");
+    return out.join("; ");
+  }
+  function recipePayload(list, have) {
+    var scored = (list || []).map(function (r, i) {
+      var items = recipeItems(r);
+      var hit = items.filter(function (x) { return x.id && have.indexOf(x.id) > -1; }).length;
+      return { i: i, hit: hit, r: r };
+    });
+    scored.sort(function (a, b) { return b.hit - a.hit || a.i - b.i; });
+    return scored.slice(0, 20).map(function (x) {
+      return { name: x.r.name, when: x.r.when || "", ingredients: (x.r.ingredients || []).slice(0, 8) };
+    });
+  }
+  function llm(t, kind, have, list) {
+    if (!LLM_URL) return Promise.resolve(null);
+    var body = { messages: [{ role: "user", content: t }], lang: MSG_EN ? "en" : "ar" };
+    var foodish = kind === "food" || kind === "protein" || (have && have.length > 0);
+    if (foodish && list && list.length) body.recipes = recipePayload(list, have || []);
+    try { body.context = contextLine(readState()); } catch (e) {}
     var ctl = null, timer = 0;
+    var opts = { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
     try { ctl = new AbortController(); } catch (e) {}
-    var opts = { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: t, lang: EN ? "en" : "ar" }) };
-    if (ctl) { opts.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, 6000); }
+    if (ctl) { opts.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, 12000); }
     return fetch(LLM_URL, opts)
       .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error("http " + r.status); return r.json(); })
       .then(function (j) {
-        if (!j || !j.answer) return null;
-        return { html: esc(String(j.answer).slice(0, 900)) + srcLine([L("طبقة اختيارية", "optional layer")]) };
+        if (!j) return null;
+        var reply = String(j.reply || j.answer || "").trim();
+        if (!reply || LLM_BUSY.test(reply)) return null;
+        if (j.lang === "ar" || j.lang === "en") MSG_EN = j.lang === "en";
+        return { html: esc(reply).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n+/g, "<br>") + srcLine([L("المدرب", "coach")]) };
       })
       .catch(function () { clearTimeout(timer); return null; });
   }
@@ -834,48 +866,61 @@
     var kind = kindOf(t);
     var st = readState();
     var have = foodsIn(t);
+    var foodish = kind === "food" || kind === "protein" || have.length > 0;
+    var pre = foodish ? recipes().catch(function () { return null; }) : Promise.resolve(null);
+    var local = function (list) {
+      var withList = function (fn) {
+        return list && list.length ? Promise.resolve().then(function () { return fn(list); }) : recipes().then(fn);
+      };
 
-    /* he told me what is in his kitchen: answer with dishes, and say what is missing */
-    if (have.length >= 1 && kind !== "protein" && kind !== "sets" && kind !== "tech") {
-      return recipes().then(function (list) { return answerPantry(list, have); })
-        .catch(function () { return unknown(); });
-    }
-
-    if (kind === "protein") {
-      return recipes().then(function (list) {
-        var one = recipeInText(t, list);
-        return one ? { html: recipeBlock(one, list) } : answerProtein(list, null);
-      });
-    }
-    if (kind === "food") {
-      return recipes().then(function (list) {
-        var one = recipeInText(t, list);
-        if (one) return { html: recipeBlock(one, list) };
-        var type = anyWord(t, K.snack) ? "snack" : anyWord(t, K.post) && !anyWord(t, K.pre) ? "post" : anyWord(t, K.pre) && !anyWord(t, K.post) ? "pre" : "";
-        if (type) return answerFood(list, type, "");
-        var a = answerFood(list, "pre", ""), b = answerFood(list, "post", "");
-        var clean = function (h) { return h.replace(/<div class="csrc">[\s\S]*?<\/div>/, ""); };
-        return { html: clean(a.html) + "<br>" + clean(b.html) + srcLine([SRC.food()]) };
-      });
-    }
-    return library().then(function (lib) {
-      var best = bestSubject(t, lib);
-      if (kind === "swap") return answerSwap(lib, best.q);
-      if (kind === "sets") return answerExercise(st, lib, best.row ? best.row.ar : best.q, true);
-      if (kind === "tech") {
-        var tp = topicFor(t);
-        if (tp && !best.row) return answerTopic(tp);
-        return answerExercise(st, lib, best.row ? best.row.ar : best.q, false);
+      /* he told me what is in his kitchen: answer with dishes, and say what is missing */
+      if (have.length >= 1 && kind !== "protein" && kind !== "sets" && kind !== "tech") {
+        return withList(function (l) { return answerPantry(l, have); })
+          .catch(function () { return unknown(); });
       }
-      if (kind === "logs") return answerWeek(st, lib);
-      if (kind === "today") return answerToday(st, lib);
-      if (best.row) return answerExercise(st, lib, best.row.ar, false);
-      var tp2 = topicFor(t);
-      if (tp2) return answerTopic(tp2);
-      return llm(t, kind).then(function (r) { return r || unknown(); });
-    }).catch(function () {
-      return { html: esc(L("ما قدرتش نقرا المكتبة دابا. عاود المحاولة، ولا حل صفحة العضلات.",
-        "I couldn't read the library just now. Try again, or open the muscles page.")) };
+
+      if (kind === "protein") {
+        return withList(function (l) {
+          var one = recipeInText(t, l);
+          return one ? { html: recipeBlock(one, l) } : answerProtein(l, null);
+        });
+      }
+      if (kind === "food") {
+        return withList(function (l) {
+          var one = recipeInText(t, l);
+          if (one) return { html: recipeBlock(one, l) };
+          var type = anyWord(t, K.snack) ? "snack" : anyWord(t, K.post) && !anyWord(t, K.pre) ? "post" : anyWord(t, K.pre) && !anyWord(t, K.post) ? "pre" : "";
+          if (type) return answerFood(l, type, "");
+          var a = answerFood(l, "pre", ""), b = answerFood(l, "post", "");
+          var clean = function (h) { return h.replace(/<div class="csrc">[\s\S]*?<\/div>/, ""); };
+          return { html: clean(a.html) + "<br>" + clean(b.html) + srcLine([SRC.food()]) };
+        });
+      }
+      return library().then(function (lib) {
+        var best = bestSubject(t, lib);
+        if (kind === "swap") return answerSwap(lib, best.q);
+        if (kind === "sets") return answerExercise(st, lib, best.row ? best.row.ar : best.q, true);
+        if (kind === "tech") {
+          var tp = topicFor(t);
+          if (tp && !best.row) return answerTopic(tp);
+          return answerExercise(st, lib, best.row ? best.row.ar : best.q, false);
+        }
+        if (kind === "logs") return answerWeek(st, lib);
+        if (kind === "today") return answerToday(st, lib);
+        if (best.row) return answerExercise(st, lib, best.row.ar, false);
+        var tp2 = topicFor(t);
+        if (tp2) return answerTopic(tp2);
+        return unknown();
+      }).catch(function () {
+        return { html: esc(L("ما قدرتش نقرا المكتبة دابا. عاود المحاولة، ولا حل صفحة العضلات.",
+          "I couldn't read the library just now. Try again, or open the muscles page.")) };
+      });
+    };
+
+    /* his own numbers (what is today, what he did this week) stay local: the model does not get to guess them */
+    if (kind === "today" || kind === "logs") return local(null);
+    return pre.then(function (list) {
+      return llm(t, kind, have, list).then(function (r) { return r || local(list); });
     });
   }
 
@@ -900,7 +945,7 @@
     ".coach-head h2{margin:0;font-size:14.5px;line-height:1.2}" +
     ".coach-head p{margin:1px 0 0;font-size:10.5px;color:var(--muted-2)}" +
     ".coach-head .coach-x{margin-inline-start:auto}" +
-    ".coach-log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 6px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}" +".coach-log::-webkit-scrollbar{width:6px}" +".coach-log::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}" +
+    ".cwait{opacity:.55}.cdots{letter-spacing:2px}" +".coach-log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 6px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}" +".coach-log::-webkit-scrollbar{width:6px}" +".coach-log::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}" +
     ".cmsg{max-width:90%;padding:10px 13px;border-radius:16px;font-size:13px;line-height:1.8;word-break:break-word}" +
     ".cmsg.bot{align-self:flex-start;background:rgba(255,255,255,.055);border:1px solid var(--stroke);border-start-start-radius:6px}" +
     ".cmsg.me{align-self:flex-end;background:linear-gradient(135deg,rgba(125,57,235,.92),rgba(76,31,174,.92));border-start-end-radius:6px}" +
@@ -1047,9 +1092,16 @@
   function send(text) {
     say(text);
     chain = chain.then(function () {
+      var wait = bubble("bot", '<span class="cdots">···</span>');
+      wait.className += " cwait";
+      el.log.appendChild(wait);
+      scrollDown();
+      var clear = function () { if (wait.parentNode) wait.parentNode.removeChild(wait); };
       return Promise.resolve(ask(text)).then(function (r) {
+        clear();
         reply(r || unknown());
       }).catch(function () {
+        clear();
         reply({ html: esc(L("وقع مشكل. عاود المحاولة.", "Something went wrong. Try again.")) });
       });
     });
