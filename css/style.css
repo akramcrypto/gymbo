@@ -501,3 +501,13 @@ html[lang="en"] .fr-label{display:none}
 .mplay{color:var(--lime);border-color:rgba(198,255,51,.3)}
 .mdel{color:var(--muted-2)}
 .mm-note,.mm-empty{font-size:11px;color:var(--muted-2);margin:10px 0 0;line-height:1.6}
+
+/* a session can cover several muscles */
+.field-hint{font-size:10.5px;color:var(--muted-2);font-weight:400;margin-inline-start:6px}
+.picker-multi button{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.picker-multi .tick{font-size:9px;opacity:0;transition:opacity .15s}
+.picker-multi button.on .tick{opacity:1}
+.picker-multi button.on{border-color:rgba(198,255,51,.45);background:rgba(198,255,51,.12);color:#fff}
+.pick-note{font-size:11px;color:var(--muted-2);margin:8px 2px 0}
+.next-link{color:inherit;text-decoration:none}
+.next-link:active{opacity:.75}

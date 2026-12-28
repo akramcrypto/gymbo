@@ -321,18 +321,29 @@
   }
 
   /* ---------------- answers ---------------- */
+  /* a session can hold several muscles; an old single value reads as a one-item list */
+  function sessMuscles(s) {
+    if (!s) return [];
+    var list = (s.muscles && s.muscles.length) ? s.muscles : (s.muscle ? [s.muscle] : []);
+    return list.filter(Boolean);
+  }
+  function sessNames(s) {
+    return sessMuscles(s).map(function (m) { return muscleName(m); }).join(" + ");
+  }
+
   function answerToday(st, lib) {
     var todays = todaySessions(st);
     var nx = nextUp(st);
     var html = "", src = [SRC.plan()];
     if (todays.length) {
       var s = todays[0];
-      html += "<b>" + esc(L("حصة اليوم", "Today's session")) + "</b> — " + w(muscleName(s.muscle)) + " · " + esc(s.time);
-      var n = (lib.counts && lib.counts[s.muscle]) || 0;
-      if (n) html += "<br>" + esc(L(arCount(n, "exercise") + " فالمكتبة على ", n + " exercises for ")) + w(muscleName(s.muscle));
+      var sids = sessMuscles(s);
+      html += "<b>" + esc(L("حصة اليوم", "Today's session")) + "</b> — " + w(sessNames(s)) + " · " + esc(s.time);
+      var n = sids.reduce(function (acc, mid) { return acc + ((lib.counts && lib.counts[mid]) || 0); }, 0);
+      if (n) html += "<br>" + esc(L(arCount(n, "exercise") + " فالمكتبة على ", n + " exercises for ")) + w(sessNames(s));
       var mine = Object.keys(st.logs || {}).filter(function (id) {
         var row = lib.rows.filter(function (r) { return r.id === id; })[0];
-        return row && row.muscle === s.muscle;
+        return row && sids.indexOf(row.muscle) > -1;
       }).slice(0, 3);
       if (mine.length) {
         html += "<br>" + esc(L("هادو اللي كتديرهم عادة:", "The ones you usually do:")) +
@@ -343,7 +354,12 @@
           }).join("") + "</ul>";
         src.push(SRC.log());
       } else {
-        var picks = lib.rows.filter(function (r) { return r.muscle === s.muscle; }).slice(0, 3);
+        var seenP = {};
+        var picks = lib.rows.filter(function (r) {
+          if (sids.indexOf(r.muscle) === -1 || seenP[r.id]) return false;
+          seenP[r.id] = 1;
+          return true;
+        }).slice(0, 3);
         if (picks.length) {
           html += "<br>" + esc(L("من المكتبة، هادو 3:", "From the library, 3 to start with:")) +
             "<ul>" + picks.map(function (r) { return "<li>" + w(r.ar) + " — " + w(r.eq) + "</li>"; }).join("") + "</ul>";
@@ -355,7 +371,7 @@
       }
     } else if (nx) {
       html += "<b>" + esc(L("ما عندكش حصة اليوم.", "No session today.")) + "</b><br>" +
-        esc(L("الحصة الجاية: ", "Next one: ")) + w(muscleName(nx.s.muscle)) + " · " + w(dayName(nx.s.day)) + " · " + esc(nx.s.time + " (" + inText(nx.diff) + ")");
+        esc(L("الحصة الجاية: ", "Next one: ")) + w(sessNames(nx.s)) + " · " + w(dayName(nx.s.day)) + " · " + esc(nx.s.time + " (" + inText(nx.diff) + ")");
       if (!plan(st).length) html = esc(L("ما عندك حتى حصة فالجدول. زيد حصة من صفحة الجدول: النهار، الوقت، والعضلة.",
         "You have no sessions in your plan. Add one from the schedule page: day, time, muscle."));
     } else {
@@ -768,7 +784,7 @@
     var out = [];
     try {
       var nx = nextUp(st);
-      if (nx && nx.s) out.push("next session: " + nx.s.time + " " + dayName(nx.s.day) + " " + muscleName(nx.s.muscle));
+      if (nx && nx.s) out.push("next session: " + nx.s.time + " " + dayName(nx.s.day) + " " + sessNames(nx.s));
       var plan = (st.sessions || []).filter(function (x) { return !x.example; }).length;
       if (plan) out.push("sessions in his plan: " + plan);
       var ids = Object.keys(st.logs || {});

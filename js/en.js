@@ -1990,5 +1990,13 @@ window.EN = {
 "ديالي": "mine",
 "اختار ملفات صوت": "Pick audio files",
 "ما قدرتش نخزن الملفات. شوف المساحة فالتليفون.": "Could not store the files. Check the free space on the phone.",
-"ما قدرتش نحيّد الملف.": "Could not remove the file."
+"ما قدرتش نحيّد الملف.": "Could not remove the file.",
+"العضلات": "Muscles",
+"اختار وحدة ولا أكثر": "pick one or more",
+"اختار عضلة على الأقل": "Pick at least one muscle",
+"فهاد الحصة": "in this session",
+"كل الماكينات ديال العضلات اللي فهاد الحصة، بلا تكرار": "Every machine from the muscles in this session, no duplicates",
+"شوف الحصة": "Open the session",
+"ما لقيناش هاد الحصة": "We couldn't find that session",
+"رجع للجدول": "Back to the schedule"
 };

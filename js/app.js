@@ -228,7 +228,7 @@
       endpoint: j.endpoint,
       keys: j.keys,
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Casablanca",
-      sessions: state.sessions.map((x) => ({ day: x.day, time: x.time, muscle: x.muscle })),
+      sessions: state.sessions.map((x) => ({ day: x.day, time: x.time, muscle: x.muscle, muscles: sessionMuscles(x) })),
       uid: (state.profile && state.profile.uid) || "",
       updatedAt: Date.now()
     }, { merge: true });
@@ -452,6 +452,24 @@
     return { mins: Math.round((target - now) / 60000), target: target, today: diffDays === 0 };
   }
 
+  /* a session can cover several muscles; the old single value is a one-item list */
+  function sessionMuscles(s) {
+    if (!s) return [];
+    const list = Array.isArray(s.muscles) ? s.muscles.filter(Boolean) : [];
+    if (list.length) return list;
+    return s.muscle ? [s.muscle] : [];
+  }
+  function sessionMuscleNames(s) {
+    return sessionMuscles(s).map((id) => { const m = muscleById(id); return m ? m.ar : ""; }).filter(Boolean);
+  }
+  function sessionTitle(s) {
+    const n = sessionMuscleNames(s);
+    return n.length ? n.join(" + ") : "حصة";
+  }
+  function sessionById(id) {
+    return state.sessions.filter((x) => x.id === id)[0] || null;
+  }
+
   function nextSession(now) {
     now = now || new Date();
     if (!state.sessions.length) return null;
@@ -475,9 +493,9 @@
       if (diff >= 0 && diff < 120000 && !state.fired[firedKey(s.id, dayKey)]) {
         state.fired[firedKey(s.id, dayKey)] = 1;
         save();
-        const mu = muscleById(s.muscle);
-        showNotification("وقت الحصة 💪", (mu ? mu.ar : "حصة") + " — " + s.time + ". سير سخّن 5 دقايق.");
-        toast("وقت الحصة: " + (mu ? mu.ar : "") + " — " + s.time);
+        const mu = sessionTitle(s);
+        showNotification("وقت الحصة 💪", mu + " — " + s.time + ". سير سخّن 5 دقايق.");
+        toast("وقت الحصة: " + mu + " — " + s.time);
         const dot = $("#bell-dot");
         if (dot) dot.hidden = false;
       }
@@ -497,8 +515,9 @@
     const hash = (location.hash || "#home").replace(/^#/, "");
     const [page, arg] = hash.split("/");
     const view = $("#view");
-    $$(".tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === page || (page === "muscle" && t.getAttribute("data-tab") === "muscles")));
+    $$(".tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === page || (page === "muscle" && t.getAttribute("data-tab") === "muscles") || (page === "session" && t.getAttribute("data-tab") === "schedule")));
     if (page === "muscle" && arg) { view.innerHTML = viewMuscle(arg); paintExercises(arg); }
+    else if (page === "session" && arg) { view.innerHTML = viewSession(arg); paintExercises(sessionMuscles(sessionById(arg))); }
     else if (page === "schedule") { view.innerHTML = viewSchedule(); }
     else if (page === "food") { view.innerHTML = viewFood(); }
     else if (page === "music") { CURRENT_PAGE = "music"; view.innerHTML = viewMusic(); afterMusic(); }
@@ -570,7 +589,7 @@
     if (!n) {
       return `<div class="next glass"><div class="next-body"><span class="label">ما عندكش حصص</span><h3>زيد حصة فالأسبوع</h3><p>اختار النهار، الوقت، والعضلة — ونفكرك ملي يجي الوقت.</p></div><a class="btn btn-primary btn-sm" href="#schedule" style="width:auto">زيد</a></div>`;
     }
-    const mu = muscleById(n.session.muscle);
+    const mu = sessionTitle(n.session);
     const live = n.mins <= 0; /* the session has started; minutesUntil keeps it here for 90 minutes */
     const mins = Math.max(0, n.mins);
     const hrs = Math.floor(mins / 60);
@@ -587,7 +606,7 @@
       </div>
       <div class="next-body">
         <span class="label">${topLabel}</span>
-        <h3>${mu ? esc(mu.ar) : "حصة"}</h3>
+        <h3><a class="next-link" href="#session/${esc(n.session.id)}">${esc(mu)}</a></h3>
         <p>${esc(D.days[n.session.day])} · ${label} <span class="time num">· ${esc(n.session.time)}</span></p>
       </div>
     </div>`;
@@ -871,6 +890,29 @@
     ${footerNote()}`;
   }
 
+  /* a session covers one or more muscles: the machines are the union, once each */
+  function viewSession(id) {
+    const s = sessionById(id);
+    if (!s) return `<div class="empty"><b>ما لقيناش هاد الحصة</b><a href="#schedule">رجع للجدول</a></div>`;
+    const ids = sessionMuscles(s);
+    const exN = ids.reduce((acc, mid) => acc + (CAT.counts[mid] || 0), 0);
+    return `
+    <a class="back-link" href="#schedule">→ رجع للجدول</a>
+    <section class="detail-hero">
+      <div class="detail-copy">
+        <span class="eyebrow">${esc(D.days[s.day] || "")} · <span class="num">${esc(s.time)}</span></span>
+        <h1>${esc(sessionTitle(s))}</h1>
+        <p>${esc(ids.map((mid) => { const m = muscleById(mid); return m ? m.fr : ""; }).filter(Boolean).join(" · "))}</p>
+        <div class="chips"><span class="pill green" id="muscle-count">${exN ? arCount(exN, "exercise") : "…"}</span></div>
+      </div>
+    </section>
+    <div class="section-head"><div><h2>التمارين والتقنيات</h2><p>كل الماكينات ديال العضلات اللي فهاد الحصة، بلا تكرار</p></div></div>
+    <div class="machines" id="ex-list"><div class="ex-skel">كنحمّلو التمارين…</div></div>
+    <div class="section-head"><div><h2>ماكلة لهاذ الحصة</h2><p>قبل وبعد التمرين</p></div></div>
+    <div class="grid">${D.recipes.slice(0, 2).map(recipeCard).join("")}</div>
+    ${footerNote()}`;
+  }
+
   /* ---------------- workout log ---------------- */
   const pad2 = (n) => String(n).padStart(2, "0");
   function todayKey() {
@@ -1123,12 +1165,19 @@
     </article>`;
   }
 
-  function paintExercises(id) {
-    Promise.all([loadCatalog(), loadDetail(id)]).then((res) => {
-      const det = res[1];
+  function paintExercises(idOrIds) {
+    const ids = (Array.isArray(idOrIds) ? idOrIds : [idOrIds]).filter(Boolean);
+    Promise.all([loadCatalog(), Promise.all(ids.map((i) => loadDetail(i)))]).then((res) => {
+      const det = Object.assign({}, ...(res[1] || []));
       const box = $("#ex-list");
       if (!box) return;
-      const list = CAT.byMuscle[id] || [];
+      const seen = {};
+      const list = [];
+      ids.forEach((mid) => (CAT.byMuscle[mid] || []).forEach((x) => {
+        if (seen[x[0]]) return;
+        seen[x[0]] = 1;
+        list.push(x);
+      }));
       const cEl = $("#muscle-count");
       if (cEl) cEl.textContent = arCount(list.length, "exercise");
       box.innerHTML = list.map((x, i) => exCard(x, det[x[0]], i)).join("");
@@ -1265,12 +1314,13 @@
       if (!list.length) return "";
       return `<div class="section-head" style="margin:16px 2px 8px"><div><h2 style="font-size:14px;color:var(--muted)">${dn}${i === today ? " · اليوم" : ""}</h2></div></div>` +
         list.map((s) => {
-          const mu = muscleById(s.muscle);
+          const ids = sessionMuscles(s);
+          const exN = ids.reduce((acc, mid) => acc + (CAT.counts[mid] || 0), 0);
           return `<div class="session">
             <div class="session-when"><b class="num">${esc(s.time)}</b><span>${esc(D.daysShort[s.day])}</span></div>
-            <div class="session-body"><h3>${mu ? esc(mu.ar) : "حصة"}</h3><p>${mu ? esc(mu.fr) : ""} · ${mu ? arCount(CAT.counts[mu.id] || 0, "exercise") : ""}</p></div>
+            <div class="session-body"><h3><a class="next-link" href="#session/${esc(s.id)}">${esc(sessionTitle(s))}</a></h3><p>${esc(ids.map((mid) => { const m = muscleById(mid); return m ? m.fr : ""; }).filter(Boolean).join(" · "))} · ${exN ? arCount(exN, "exercise") : ""}</p></div>
             <div class="session-actions">
-              <button type="button" data-go-muscle="${s.muscle}" aria-label="شوف العضلة" title="شوف العضلة"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+              <button type="button" data-go-session="${esc(s.id)}" aria-label="شوف الحصة" title="شوف الحصة"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
               <button type="button" data-edit="${s.id}" aria-label="بدّل" title="بدّل"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16v4z"/></svg></button>
               <button type="button" data-del="${s.id}" aria-label="حيد" title="حيد"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></button>
             </div>
@@ -1600,6 +1650,7 @@
       });
     }));
     $$("[data-go-muscle]").forEach((b) => b.addEventListener("click", () => { location.hash = "#muscle/" + b.getAttribute("data-go-muscle"); }));
+    $$("[data-go-session]").forEach((b) => b.addEventListener("click", () => { location.hash = "#session/" + b.getAttribute("data-go-session"); }));
 
     const tg = $("#toggle-notify");
     if (tg) tg.addEventListener("click", async () => {
@@ -1629,8 +1680,8 @@
     if (tn) tn.addEventListener("click", async () => {
       if (!state.settings.notify) { const ok = await enableNotifications(); if (!ok) return; route(); }
       const n = nextSession();
-      const mu = n ? muscleById(n.session.muscle) : null;
-      showNotification("وقت الحصة 💪", (mu ? mu.ar : "حصة") + " — " + (n ? n.session.time : "18:30"));
+      const mu = n ? sessionTitle(n.session) : "حصة";
+      showNotification("وقت الحصة 💪", mu + " — " + (n ? n.session.time : "18:30"));
       toast("صيفطنا إشعار تجريبي");
     });
     const ics = $("#export-ics");
@@ -1837,32 +1888,45 @@
     const s = editId ? state.sessions.filter((x) => x.id === editId)[0] : null;
     const day = s ? s.day : new Date().getDay();
     const time = s ? s.time : "18:30";
-    const muscle = s ? s.muscle : "chest";
+    const picked = s ? sessionMuscles(s) : ["chest"];
     openSheet(s ? "بدّل الحصة" : "حصة جديدة", `
       <div class="field"><label>النهار</label>
         <div class="picker" id="pick-day">${D.daysShort.map((d, i) => `<button type="button" data-day="${i}" class="${i === day ? "on" : ""}">${d}</button>`).join("")}</div>
       </div>
       <div class="field"><label>الوقت</label><input type="time" id="pick-time" value="${esc(time)}"></div>
-      <div class="field"><label>العضلة</label>
-        <div class="picker" id="pick-muscle">${D.muscles.map((m) => `<button type="button" data-muscle="${m.id}" class="${m.id === muscle ? "on" : ""}">${esc(m.ar)}</button>`).join("")}</div>
+      <div class="field"><label>العضلات <span class="field-hint">اختار وحدة ولا أكثر</span></label>
+        <div class="picker picker-multi" id="pick-muscle">${D.muscles.map((m) => `<button type="button" data-muscle="${m.id}" aria-pressed="${picked.indexOf(m.id) > -1 ? "true" : "false"}" class="${picked.indexOf(m.id) > -1 ? "on" : ""}"><span class="tick" aria-hidden="true">✓</span>${esc(m.ar)}</button>`).join("")}</div>
+        <p class="pick-note" id="pick-count"></p>
       </div>
       <button class="btn btn-primary" id="save-session" type="button">${s ? "حفظ" : "زيد الحصة"}</button>
     `);
-    let d = day, mu = muscle;
+    let d = day, mu = picked.slice();
     $$("#pick-day button").forEach((b) => b.addEventListener("click", () => {
       d = parseInt(b.getAttribute("data-day"), 10);
       $$("#pick-day button").forEach((x) => x.classList.toggle("on", x === b));
     }));
+    const paintCount = () => {
+      const el = $("#pick-count");
+      if (!el) return;
+      el.textContent = mu.length ? arCount(mu.length, "muscle") + " فهاد الحصة" : "اختار عضلة على الأقل";
+    };
+    paintCount();
     $$("#pick-muscle button").forEach((b) => b.addEventListener("click", () => {
-      mu = b.getAttribute("data-muscle");
-      $$("#pick-muscle button").forEach((x) => x.classList.toggle("on", x === b));
+      const id = b.getAttribute("data-muscle");
+      const at = mu.indexOf(id);
+      if (at > -1) mu.splice(at, 1); else mu.push(id);
+      b.classList.toggle("on", mu.indexOf(id) > -1);
+      b.setAttribute("aria-pressed", mu.indexOf(id) > -1 ? "true" : "false");
+      paintCount();
     }));
     $("#save-session").addEventListener("click", () => {
       const t = $("#pick-time").value || "18:30";
+      if (!mu.length) { toast("اختار عضلة على الأقل"); return; }
+      const list = D.muscles.map((m) => m.id).filter((id) => mu.indexOf(id) > -1);
       if (s) {
-        s.day = d; s.time = t; s.muscle = mu; delete s.example;
+        s.day = d; s.time = t; s.muscles = list; s.muscle = list[0]; delete s.example;
       } else {
-        state.sessions.push({ id: "s" + Date.now(), day: d, time: t, muscle: mu });
+        state.sessions.push({ id: "s" + Date.now(), day: d, time: t, muscles: list, muscle: list[0] });
       }
       save(); closeSheet(); route();
       toast("تسجلت الحصة");
@@ -1921,7 +1985,9 @@
     const dayCode = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
     let ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//gymbo//Gym//AR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:gymbo — الحصص"];
     state.sessions.forEach((s) => {
-      const mu = muscleById(s.muscle);
+      const mu = sessionTitle(s);
+      const ids = sessionMuscles(s);
+      const exN = ids.reduce((acc, mid) => acc + (CAT.counts[mid] || 0), 0);
       const [h, m] = s.time.split(":").map(Number);
       const now = new Date();
       const diff = (s.day - now.getDay() + 7) % 7;
@@ -1934,8 +2000,8 @@
       ics.push("DTSTART:" + f(start));
       ics.push("DTEND:" + f(end));
       ics.push("RRULE:FREQ=WEEKLY;BYDAY=" + dayCode[s.day]);
-      ics.push("SUMMARY:gymbo — " + (mu ? mu.ar : "حصة"));
-      ics.push("DESCRIPTION:" + (mu ? mu.fr + " · " + (CAT.counts[mu.id] || 0) + " تمرين" : "حصة"));
+      ics.push("SUMMARY:gymbo — " + mu);
+      ics.push("DESCRIPTION:" + (ids.map((mid) => { const m = muscleById(mid); return m ? m.fr : ""; }).filter(Boolean).join(" · ") + " · " + exN + " تمرين"));
       ics.push("BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:بقات 30 دقيقة على الحصة", "END:VALARM");
       ics.push("END:VEVENT");
     });
