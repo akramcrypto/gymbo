@@ -656,7 +656,7 @@
 
   /* ---------------- UI ---------------- */
   var CSS = "" +
-    ".coach-fab{position:fixed;z-index:55;inset-inline-end:14px;bottom:calc(var(--nav-h) + 24px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,rgba(125,57,235,.96),rgba(76,31,174,.96));border:1px solid rgba(198,255,51,.5);box-shadow:0 14px 34px -12px rgba(125,57,235,.9),0 0 0 5px rgba(198,255,51,.05);transition:transform .18s ease,box-shadow .25s ease}" +
+    ".coach-fab{position:fixed;z-index:55;inset-inline-end:14px;bottom:calc(var(--nav-h) + 32px + env(safe-area-inset-bottom,0px));width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,rgba(125,57,235,.97),rgba(76,31,174,.97));border:1px solid rgba(198,255,51,.55);box-shadow:0 0 0 5px rgba(0,0,0,.55),0 14px 34px -12px rgba(125,57,235,.95);transition:transform .18s ease,box-shadow .25s ease}" +
     ".coach-fab:hover{box-shadow:0 18px 40px -12px rgba(125,57,235,1),0 0 0 5px rgba(198,255,51,.1)}" +
     ".coach-fab:active{transform:scale(.95)}" +
     ".coach-fab svg{width:23px;height:23px}" +
@@ -671,7 +671,7 @@
     ".coach-head h2{margin:0;font-size:14.5px;line-height:1.2}" +
     ".coach-head p{margin:1px 0 0;font-size:10.5px;color:var(--muted-2)}" +
     ".coach-head .coach-x{margin-inline-start:auto}" +
-    ".coach-log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 6px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch}" +
+    ".coach-log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 6px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}" +".coach-log::-webkit-scrollbar{width:6px}" +".coach-log::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}" +
     ".cmsg{max-width:90%;padding:10px 13px;border-radius:16px;font-size:13px;line-height:1.8;word-break:break-word}" +
     ".cmsg.bot{align-self:flex-start;background:rgba(255,255,255,.055);border:1px solid var(--stroke);border-start-start-radius:6px}" +
     ".cmsg.me{align-self:flex-end;background:linear-gradient(135deg,rgba(125,57,235,.92),rgba(76,31,174,.92));border-start-end-radius:6px}" +
