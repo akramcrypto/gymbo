@@ -790,13 +790,37 @@
       return { name: x.r.name, when: x.r.when || "", ingredients: (x.r.ingredients || []).slice(0, 8) };
     });
   }
-  function llm(t, kind, have, list) {
+  /* the library's own technique text for the movement he named, so the model does not improvise */
+  function techContext(t, lib) {
+    if (!lib || !lib.rows) return Promise.resolve("");
+    var rows = [];
+    var best = bestSubject(t, lib);
+    if (best && best.row) rows.push(best.row);
+    findMany(t, lib, 25, 2).forEach(function (r) { if (!rows.some(function (x) { return x.id === r.id; })) rows.push(r); });
+    rows = rows.slice(0, 2);
+    if (!rows.length) return Promise.resolve("");
+    return Promise.all(rows.map(function (row) {
+      return technique(row.muscle).then(function (tech) {
+        var d = tech[row.id] || null;
+        if (!d || !d[0] || !d[0].length) return "";
+        var out = "exercise: " + row.ar + " (" + row.en + "), muscle: " + row.muscle + ", equipment: " + row.eq + "; steps: " +
+          d[0].map(function (x, i) { return (i + 1) + ") " + x; }).join(" ");
+        if (d[1]) out += "; cue: " + d[1];
+        return out;
+      });
+    })).then(function (parts) { return parts.filter(Boolean).join(" || "); })
+      .catch(function () { return ""; });
+  }
+  function llm(t, kind, have, list, tech) {
     if (!LLM_URL) return Promise.resolve(null);
     var body = { messages: [{ role: "user", content: t }], lang: MSG_EN ? "en" : "ar" };
     var foodish = kind === "food" || kind === "protein" || (have && have.length > 0);
     /* the library speaks Darija: in an English answer its names come back mixed, so English gets no recipe list */
     if (foodish && list && list.length && !MSG_EN) body.recipes = recipePayload(list, have || []);
-    try { body.context = contextLine(readState()); } catch (e) {}
+    var ctx = "";
+    try { ctx = contextLine(readState()); } catch (e) {}
+    if (tech) ctx += "; " + tech;
+    body.context = ctx;
     var ctl = null, timer = 0;
     var opts = { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
     try { ctl = new AbortController(); } catch (e) {}
@@ -925,7 +949,13 @@
     /* the recipe library is Darija: an English food question is answered by the local renderer, which has English names */
     if (MSG_EN && foodish) return local(null);
     return pre.then(function (list) {
-      return llm(t, kind, have, list).then(function (r) { return r || local(list); });
+      var needsTech = kind !== "food" && kind !== "protein";
+      var techP = needsTech
+        ? library().then(function (lib) { return techContext(t, lib); }).catch(function () { return ""; })
+        : Promise.resolve("");
+      return techP.then(function (tech) {
+        return llm(t, kind, have, list, tech).then(function (r) { return r || local(list); });
+      });
     });
   }
 
