@@ -284,7 +284,7 @@
       var s = todays[0];
       html += "<b>" + esc(L("حصة اليوم", "Today's session")) + "</b> — " + w(muscleName(s.muscle)) + " · " + esc(s.time);
       var n = (lib.counts && lib.counts[s.muscle]) || 0;
-      if (n) html += "<br>" + n + esc(L(" تمرين فالمكتبة على ", " exercises in the library for ")) + w(muscleName(s.muscle));
+      if (n) html += "<br>" + n + esc(L(" تمرين فالمكتبة على ", " exercises for ")) + w(muscleName(s.muscle));
       var mine = Object.keys(st.logs || {}).filter(function (id) {
         var row = lib.rows.filter(function (r) { return r.id === id; })[0];
         return row && row.muscle === s.muscle;
@@ -347,7 +347,7 @@
     };
     return {
       html: "<b>" + esc(L("آخر 7 أيام", "Last 7 days")) + "</b><br>" +
-        esc(L(Object.keys(days).length + " يوم مسجل · " + sets + " سيري · " + Math.round(vol) + " كغ مجموع.",
+        esc(L(Object.keys(days).length + (Object.keys(days).length === 1 ? " يوم مسجل" : " أيام مسجلين") + " · " + sets + " سيري · " + Math.round(vol) + " كغ مجموع.",
           Object.keys(days).length + " days logged · " + sets + " sets · " + Math.round(vol) + " kg total volume.")) +
         "<ul>" + top.map(function (t) {
           return "<li>" + w(nameOf(t.id)) + " — " + t.sets + esc(L(" سيري · آخر مرة " + dateShort(t.last), " sets · last " + dateShort(t.last))) + "</li>";
@@ -374,7 +374,7 @@
     var many = findMany(q, lib, 60, 3);
     if (many.length > 1) {
       return {
-        html: "<b>" + esc(L("عندي " + many.length + " بحال هاد السؤال:", "I have " + many.length + " that could be it:")) + "</b>" +
+        html: "<b>" + esc(L("هادو " + many.length + " قريبين من اللي سولتي:", "Here are " + many.length + " close to what you asked:")) + "</b>" +
           "<ul>" + many.map(function (r) { return "<li>" + w(r.ar) + " — " + w(r.eq) + "</li>"; }).join("") + "</ul>" +
           esc(L("سولني على واحدة منهم بالاسم ديالها.", "Ask me about one of them by its name.")) +
           srcLine([SRC.lib()])
@@ -444,7 +444,7 @@
     html += "<ul>" + picks.map(function (r) {
       return "<li>" + w(r.ar) + " — " + w(r.eq) + "</li>";
     }).join("") + "</ul>";
-    if (!sameEq.length) html += esc(L("ما كاينش بديل بنفس الماشين، فهادو من نفس العضلة بأجهزة أخرى.",
+    if (!sameEq.length) html += esc(L("ما كاينش بديل بنفس الجهاز، فهادو من نفس العضلة بأجهزة أخرى.",
       "None share its equipment, so these are the same muscle on other equipment."));
     return { html: html + srcLine([SRC.lib()]) };
   }
@@ -519,7 +519,7 @@
       ar: "النعاس: 7–9 سوايع. هو اللي كيرجع العضلة، ماشي السيريات بوحدهم.",
       en: "Sleep: 7–9 hours. That's where the muscle comes back, not in the sets themselves." },
     { k: ["الما", "الماء", "water", "hydration", "شرب"],
-      ar: "الما: شرب قبل الحصة وخلالها. إلا كان البول غامق بزاف، شرب كثر.",
+      ar: "الما: شرب قبل الحصة وخلالها. إلا كان البول غامق بزاف، شرب أكثر.",
       en: "Water: drink before and during the session. If your pee is very dark, drink more." }
   ];
   function topicFor(t) {
