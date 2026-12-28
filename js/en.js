@@ -1709,7 +1709,7 @@ window.EN = {
 "مزيان للإحماء أو للنهاية ديال الحصة.": "Good as a warm-up or at the end of a session.",
 "مزيان للتمرين فالدار.": "Good for training at home.",
 "مزيانة فالنهاية ديال الحصة كتمرين عزل.": "Good at the end of a session as an isolation move.",
-"مسا الخير": "Good evening",
+"مساء الخير": "Good evening",
 "مسك البار العريض بقبضة واسعة.": "Grip the wide bar with a wide grip.",
 "مسك البار بقبضة ضيقة والكفوف للداخل.": "Grip the bar narrow with the palms facing you.",
 "مسك البار بقبضة ضيقة ونتا متمدّد.": "Grip the bar narrow while lying down.",

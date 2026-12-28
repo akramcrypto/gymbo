@@ -468,8 +468,8 @@
     const h = new Date().getHours();
     if (h < 12) return "صباح الخير";
     if (h < 17) return "نهارك مزيان";
-    if (h < 21) return "مسا الخير";
-    return "مسا الخير";
+    if (h < 21) return "مساء الخير";
+    return "مساء الخير";
   }
 
   function viewHome() {
