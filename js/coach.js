@@ -582,6 +582,23 @@
     if (anyWord(t, K.today)) return "today";
     return "";
   }
+  /* ---- optional language-model layer: OFF by default, no endpoint = no network ---- */
+  var LLM_URL = "";   /* e.g. "https://gymbo-coach.<his-account>.workers.dev/ask" — never an API key here */
+  function llm(t, kind) {
+    if (!LLM_URL || !kind) return Promise.resolve(null);
+    var ctl = null, timer = 0;
+    try { ctl = new AbortController(); } catch (e) {}
+    var opts = { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: t, lang: EN ? "en" : "ar" }) };
+    if (ctl) { opts.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, 6000); }
+    return fetch(LLM_URL, opts)
+      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function (j) {
+        if (!j || !j.answer) return null;
+        return { html: esc(String(j.answer).slice(0, 900)) + srcLine([L("طبقة اختيارية", "optional layer")]) };
+      })
+      .catch(function () { clearTimeout(timer); return null; });
+  }
+
   function capabilities() {
     return {
       html: "<b>" + esc(L("أنا المدرب ديال gymbo.", "I'm the gymbo coach.")) + "</b><br>" +
@@ -647,7 +664,7 @@
       if (best.row) return answerExercise(st, lib, best.row.ar, false);
       var tp2 = topicFor(t);
       if (tp2) return answerTopic(tp2);
-      return unknown();
+      return llm(t, kind).then(function (r) { return r || unknown(); });
     }).catch(function () {
       return { html: esc(L("ما قدرتش نقرا المكتبة دابا. عاود المحاولة، ولا حل صفحة العضلات.",
         "I couldn't read the library just now. Try again, or open the muscles page.")) };
