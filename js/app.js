@@ -529,7 +529,7 @@
     const live = n.mins <= 0; /* the session has started; minutesUntil keeps it here for 90 minutes */
     const mins = Math.max(0, n.mins);
     const hrs = Math.floor(mins / 60);
-    const days = Math.floor(hrs / 24);
+    const days = Math.round(hrs / 24); /* 47 hours away reads as 2 days, not 1 */
     const label = live ? "دابا" : (days >= 1 ? `من بعد ${days} يوم` : (hrs >= 1 ? `من بعد ${hrs} ساعة و ${mins % 60} دقيقة` : `من بعد ${mins} دقيقة`));
     const isToday = n.session.day === new Date().getDay();
     const ringText = live ? "دابا" : (isToday ? (hrs >= 1 ? hrs + "س" : mins + "د") : days + "ي");
