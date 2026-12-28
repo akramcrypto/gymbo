@@ -922,6 +922,8 @@
 
     /* his own numbers (what is today, what he did this week) stay local: the model does not get to guess them */
     if (kind === "today" || kind === "logs") return local(null);
+    /* the recipe library is Darija: an English food question is answered by the local renderer, which has English names */
+    if (MSG_EN && foodish) return local(null);
     return pre.then(function (list) {
       return llm(t, kind, have, list).then(function (r) { return r || local(list); });
     });
