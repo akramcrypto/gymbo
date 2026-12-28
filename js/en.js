@@ -186,6 +186,8 @@ window.EN = {
 "الحساب كيحفظ سميتك وتفضيلاتك. بلا حساب، كلشي كيبقى فهاد التيليفون.": "An account keeps your name and preferences. Without one, everything stays on this phone.",
 "الحصة الجاية": "Next session",
 "الحصة الجاية اليوم": "Next session today",
+"الحصة دابا": "Session now",
+"دابا": "now",
 "الحصة قريبة:": "Session soon:",
 "الحوت كيهضم بسرعة، مزيان إلا كانت الحصة عشية.": "Fish digests fast, which suits an evening session.",
 "الخدمة القوية يعني 80% من قوتك، ماشي 100%.": "Hard work means 80% of your max, not 100%.",

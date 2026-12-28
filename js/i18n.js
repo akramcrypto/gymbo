@@ -31,6 +31,7 @@
     [/^من بعد (\d+) ساعة و (\d+) دقيقة$/, function (m) { return "in " + m[1] + "h " + m[2] + "m"; }],
     [/^من بعد (\d+) دقيقة$/, function (m) { return "in " + m[1] + " min"; }],
     [/^زيد (\d+) آخرين$/, function (m) { return "Show " + m[1] + " more"; }],
+    [/^(.+) · دابا$/, function (m) { return tr(m[1]) + " · now"; }],
     [/^(.+) · من بعد (\d+) يوم$/, function (m) { return tr(m[1]) + " · in " + m[2] + "d"; }],
     [/^(.+) · من بعد (\d+) ساعة و (\d+) دقيقة$/, function (m) { return tr(m[1]) + " · in " + m[2] + "h " + m[3] + "m"; }],
     [/^(.+) · من بعد (\d+) دقيقة$/, function (m) { return tr(m[1]) + " · in " + m[2] + "m"; }],

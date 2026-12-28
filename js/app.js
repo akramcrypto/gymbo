@@ -351,7 +351,7 @@
 
   function localSignIn() {
     state.local = true;
-    state.profile = state.profile || { name: "رياضي", local: true };
+    state.profile = state.profile || { name: "", local: true };
     save();
     showApp();
   }
@@ -474,7 +474,7 @@
 
   function viewHome() {
     const p = state.profile || {};
-    const firstName = (p.name || "رياضي").split(" ")[0];
+    const firstName = (p.name || "").split(" ")[0].trim();
     const todayIdx = new Date().getDay();
     const todayCount = state.sessions.filter((s) => s.day === todayIdx).length;
     const machineCount = CAT.total ? String(CAT.total) : "—";
@@ -485,7 +485,7 @@
       ${lightNet ? `<img class="hero-vid hero-poster" src="assets/img/hero.jpg?v=2" alt="" decoding="async">` : `<video class="hero-vid" src="assets/video/hero.mp4" autoplay muted loop playsinline preload="metadata" poster="assets/img/hero.jpg?v=2"></video>`}
       <div class="hero-inner">
         <span class="eyebrow">gymbo</span>
-        <h1>${esc(greeting())} <em>${esc(firstName)}</em></h1>
+        <h1>${esc(greeting())}${firstName ? ` <em>${esc(firstName)}</em>` : ""}</h1>
         <p>${todayCount ? "عندك حصة اليوم. العضلة، الماكينات، والتقنية كلشي هنا." : "ما عندكش حصة اليوم. شوف الجدول ولا اختار عضلة وبدا."}</p>
         <div class="hero-actions">
           <a class="btn btn-primary btn-sm" href="#schedule">الجدول ديالي</a>
@@ -526,18 +526,22 @@
       return `<div class="next glass"><div class="next-body"><span class="label">ما عندكش حصص</span><h3>زيد حصة فالأسبوع</h3><p>اختار النهار، الوقت، والعضلة — ونفكرك ملي يجي الوقت.</p></div><a class="btn btn-primary btn-sm" href="#schedule" style="width:auto">زيد</a></div>`;
     }
     const mu = muscleById(n.session.muscle);
+    const live = n.mins <= 0; /* the session has started; minutesUntil keeps it here for 90 minutes */
     const mins = Math.max(0, n.mins);
     const hrs = Math.floor(mins / 60);
     const days = Math.floor(hrs / 24);
-    const label = days >= 1 ? `من بعد ${days} يوم` : (hrs >= 1 ? `من بعد ${hrs} ساعة و ${mins % 60} دقيقة` : `من بعد ${mins} دقيقة`);
+    const label = live ? "دابا" : (days >= 1 ? `من بعد ${days} يوم` : (hrs >= 1 ? `من بعد ${hrs} ساعة و ${mins % 60} دقيقة` : `من بعد ${mins} دقيقة`));
     const isToday = n.session.day === new Date().getDay();
+    const ringText = live ? "دابا" : (isToday ? (hrs >= 1 ? hrs + "س" : mins + "د") : days + "ي");
+    const topLabel = live ? "الحصة دابا" : (isToday ? "الحصة الجاية اليوم" : "الحصة الجاية");
+    const dash = live ? 0 : 207 - Math.min(207, (mins % 1440) / 1440 * 207);
     return `<div class="next glass">
       <div class="next-ring">
-        <svg viewBox="0 0 78 78"><circle class="bg" cx="39" cy="39" r="33"/><circle class="fg" id="next-count" cx="39" cy="39" r="33" stroke-dasharray="207" stroke-dashoffset="${207 - Math.min(207, (mins % 1440) / 1440 * 207)}"/></svg>
-        <b class="num">${isToday ? (hrs >= 1 ? hrs + "س" : mins + "د") : days + "ي"}</b>
+        <svg viewBox="0 0 78 78"><circle class="bg" cx="39" cy="39" r="33"/><circle class="fg" id="next-count" cx="39" cy="39" r="33" stroke-dasharray="207" stroke-dashoffset="${dash}"/></svg>
+        <b class="num">${ringText}</b>
       </div>
       <div class="next-body">
-        <span class="label">${isToday ? "الحصة الجاية اليوم" : "الحصة الجاية"}</span>
+        <span class="label">${topLabel}</span>
         <h3>${mu ? esc(mu.ar) : "حصة"} <span class="time num">${esc(n.session.time)}</span></h3>
         <p>${esc(D.days[n.session.day])} · ${label}</p>
       </div>
@@ -1730,7 +1734,7 @@
     openSheet("الحساب", `
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
         <div style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#7d39eb,#2a1160);display:grid;place-items:center;font-weight:800">${p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(initial(p.name || "أ"))}</div>
-        <div><b style="font-size:15px">${esc(p.name || "رياضي")}</b><div style="color:var(--muted);font-size:12px">${esc(p.email || (state.local ? "حساب محلي فهاد التيليفون" : ""))}</div></div>
+        <div><b style="font-size:15px">${esc(p.name || "أنا")}</b><div style="color:var(--muted);font-size:12px">${esc(p.email || (state.local ? "حساب محلي فهاد التيليفون" : ""))}</div></div>
       </div>
       <div class="switch"><div><b>الإشعارات</b><span>${state.settings.notify ? "مفعّلة" : "مطفية"}</span></div><button class="toggle ${state.settings.notify ? "on" : ""}" id="p-notify" type="button"></button></div>
       <button class="btn btn-ghost btn-sm" id="p-ics" type="button" style="width:100%">تصدير الحصص للتقويم</button>
