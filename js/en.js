@@ -1969,5 +1969,16 @@ window.EN = {
 "ڤيلو (سبينينغ)": "Stationary Bike",
 "—": "—",
 "— بلا حد فالشحال، كل جيهة بحال صاحبتها.": "— no limit on how many, both sides equal.",
-"→ رجع للعضلات": "→ Back to muscles"
+"→ رجع للعضلات": "→ Back to muscles",
+"حصص فالأسبوع": "sessions a week",
+"حصتين فالأسبوع": "2 sessions a week",
+"عضلات": "muscles",
+"عضلتين": "2 muscles",
+"ماكينات وتقنيات": "machines and techniques",
+"ماكينتين وتقنية": "2 machines and techniques",
+"سيري": "set",
+"يوم": "1d",
+"أيام": "days",
+"سوايع": "hours",
+"دقايق": "minutes"
 };

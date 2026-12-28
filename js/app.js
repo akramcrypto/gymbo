@@ -8,6 +8,50 @@
   const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+
+  /* ---------------- Arabic counts ----------------
+     1 واحد/وحدة، 2 مثنى، 3–10 جمع، 11+ مفرد. العربية ما كتقولش "2 يوم". */
+  const AR_N = {
+    day: { f: ["يوم", "يومين", "أيام", "يوم"], g: "m" },
+    session: { f: ["حصة", "حصتين", "حصص", "حصة"], g: "f" },
+    muscle: { f: ["عضلة", "عضلتين", "عضلات", "عضلة"], g: "f" },
+    machine: { f: ["ماكينة", "ماكينتين", "ماكينات", "ماكينة"], g: "f" },
+    exercise: { f: ["تمرين", "تمرينين", "تمارين", "تمرين"], g: "m" },
+    recipe: { f: ["وصفة", "وصفتين", "وصفات", "وصفة"], g: "f" },
+    set: { f: ["سيري", "سيري", "سيريات", "سيري"], g: "m" },
+    hour: { f: ["ساعة", "ساعتين", "سوايع", "ساعة"], g: "f" },
+    minute: { f: ["دقيقة", "دقيقتين", "دقايق", "دقيقة"], g: "f" }
+  };
+  function arNoun(n, k) {
+    const e = AR_N[k], v = Math.abs(Number(n) || 0);
+    if (v === 1) return e.f[0];
+    if (v === 2) return e.f[1];
+    if (v >= 3 && v <= 10) return e.f[2];
+    return e.f[3];
+  }
+  function arCount(n, k) {
+    const e = AR_N[k], v = Math.abs(Number(n) || 0);
+    if (v === 1) return e.f[0] + (e.g === "f" ? " وحدة" : " واحد");
+    if (v === 2) return e.f[1];
+    return v + " " + arNoun(v, k);
+  }
+  /* للوقت: "ساعة" ماشي "ساعة وحدة" */
+  function arSpan(n, k) {
+    const v = Math.abs(Number(n) || 0);
+    return v >= 3 ? v + " " + arNoun(v, k) : arNoun(v, k);
+  }
+  function arSessionsLogged(n) {
+    const v = Math.abs(Number(n) || 0);
+    if (v === 1) return "حصة وحدة مسجلة";
+    if (v === 2) return "حصتين مسجلتين";
+    if (v >= 3 && v <= 10) return v + " حصص مسجلة";
+    return v + " حصة مسجلة";
+  }
+  function arMachineTech(n) {
+    const v = Math.abs(Number(n) || 0);
+    return v >= 3 && v <= 10 ? arNoun(v, "machine") + " وتقنيات" : arNoun(v, "machine") + " وتقنية";
+  }
+
   /* ---------------- state ---------------- */
   const seed = () => ({
     profile: null,
@@ -497,9 +541,9 @@
     <div id="next-wrap">${nextCard()}</div>
 
     <div class="stats">
-      <div class="stat glass"><b class="num">${state.sessions.length}</b><span>حصة فالأسبوع</span></div>
-      <div class="stat glass"><b class="num">${D.muscles.length}</b><span>عضلة</span></div>
-      <div class="stat glass"><b class="num">${machineCount}</b><span>ماكينة وتقنية</span></div>
+      <div class="stat glass"><b class="num">${state.sessions.length}</b><span>${arNoun(state.sessions.length, "session")} فالأسبوع</span></div>
+      <div class="stat glass"><b class="num">${D.muscles.length}</b><span>${arNoun(D.muscles.length, "muscle")}</span></div>
+      <div class="stat glass"><b class="num">${machineCount}</b><span>${arMachineTech(machineCount)}</span></div>
     </div>
 
     <div class="section-head">
@@ -530,9 +574,9 @@
     const mins = Math.max(0, n.mins);
     const hrs = Math.floor(mins / 60);
     const days = Math.round(hrs / 24); /* 47 hours away reads as 2 days, not 1 */
-    const label = live ? "دابا" : (days >= 1 ? `من بعد ${days} يوم` : (hrs >= 1 ? `من بعد ${hrs} ساعة و ${mins % 60} دقيقة` : `من بعد ${mins} دقيقة`));
+    const label = live ? "دابا" : (days >= 1 ? "من بعد " + arCount(days, "day") : (hrs >= 1 ? "من بعد " + arSpan(hrs, "hour") + (mins % 60 ? " و " + arSpan(mins % 60, "minute") : "") : "من بعد " + arSpan(mins, "minute")));
     const isToday = n.session.day === new Date().getDay();
-    const ringText = live ? "دابا" : (isToday ? (hrs >= 1 ? hrs + "س" : mins + "د") : days + "ي");
+    const ringText = live ? "دابا" : (isToday ? (hrs >= 1 ? hrs + "س" : mins + "د") : (days >= 3 ? days + " " + arNoun(days, "day") : arNoun(days, "day")));
     const topLabel = live ? "الحصة دابا" : (isToday ? "الحصة الجاية اليوم" : "الحصة الجاية");
     const dash = live ? 0 : 207 - Math.min(207, (mins % 1440) / 1440 * 207);
     return `<div class="next glass">
@@ -560,7 +604,7 @@
       <div class="muscle-body">
         <div class="fr">${esc(m.fr)}</div>
         <h3>${esc(m.ar)}</h3>
-        <div class="meta"><span class="pill">${CAT.counts[m.id] ? CAT.counts[m.id] + " تمرين" : "…"}</span></div>
+        <div class="meta"><span class="pill">${CAT.counts[m.id] ? arCount(CAT.counts[m.id], "exercise") : "…"}</span></div>
       </div>
     </a>`;
   }
@@ -709,7 +753,7 @@
     if (!box) return;
     const n = FIND.hits.length;
     const cEl = $("#find-count");
-    if (cEl) cEl.textContent = n === 1 ? "تمرين وحد" : n + " تمرين";
+    if (cEl) cEl.textContent = arCount(n, "exercise");
     if (!n) {
       box.innerHTML = '<div class="empty"><b>ما لقيناش تمرين بهاد الاسم</b>جرّب كلمة أخرى، ولا حيّد الفيلتر.</div>';
       return;
@@ -815,7 +859,7 @@
         <span class="eyebrow fr-label">${esc(m.fr)}</span>
         <h1>${esc(m.ar)}</h1>
         <p>${esc(m.desc)}</p>
-        <div class="chips"><span class="pill green" id="muscle-count">${n ? n + " تمرين" : "…"}</span>${ANATOMY[m.id] ? '<span class="pill">تشريح</span>' : ""}</div>
+        <div class="chips"><span class="pill green" id="muscle-count">${n ? arCount(n, "exercise") : "…"}</span>${ANATOMY[m.id] ? '<span class="pill">تشريح</span>' : ""}</div>
       </div>
       ${anatomyBlock(m)}
     </section>
@@ -1085,7 +1129,7 @@
       if (!box) return;
       const list = CAT.byMuscle[id] || [];
       const cEl = $("#muscle-count");
-      if (cEl) cEl.textContent = list.length + " تمرين";
+      if (cEl) cEl.textContent = arCount(list.length, "exercise");
       box.innerHTML = list.map((x, i) => exCard(x, det[x[0]], i)).join("");
       bindExercises();
     }).catch(() => {
@@ -1208,7 +1252,7 @@
     const byDay = D.days.map((_, i) => state.sessions.filter((s) => s.day === i)).map((arr) => arr.length);
     return `
     <div class="section-head" style="margin-top:6px">
-      <div><span class="eyebrow">الجدول</span><h2>حصص الأسبوع</h2><p>${state.sessions.length ? state.sessions.length + " حصة مسجلة" : "ما عندك حتى حصة"}</p></div>
+      <div><span class="eyebrow">الجدول</span><h2>حصص الأسبوع</h2><p>${state.sessions.length ? arSessionsLogged(state.sessions.length) : "ما عندك حتى حصة"}</p></div>
       <button class="btn btn-primary btn-sm" id="add-session" type="button">+ حصة</button>
     </div>
     <div class="week glass">
@@ -1223,7 +1267,7 @@
           const mu = muscleById(s.muscle);
           return `<div class="session">
             <div class="session-when"><b class="num">${esc(s.time)}</b><span>${esc(D.daysShort[s.day])}</span></div>
-            <div class="session-body"><h3>${mu ? esc(mu.ar) : "حصة"}</h3><p>${mu ? esc(mu.fr) : ""} · ${mu ? (CAT.counts[mu.id] || 0) + " تمرين" : ""}</p></div>
+            <div class="session-body"><h3>${mu ? esc(mu.ar) : "حصة"}</h3><p>${mu ? esc(mu.fr) : ""} · ${mu ? arCount(CAT.counts[mu.id] || 0, "exercise") : ""}</p></div>
             <div class="session-actions">
               <button type="button" data-go-muscle="${s.muscle}" aria-label="شوف العضلة" title="شوف العضلة"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
               <button type="button" data-edit="${s.id}" aria-label="بدّل" title="بدّل"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16v4z"/></svg></button>
@@ -1285,7 +1329,7 @@
         const have = new Set(D.recipes.map((r) => r.id));
         list.forEach((r) => { if (!have.has(r.id)) D.recipes.push(r); });
         const c = $("#food-count");
-        if (c) c.textContent = D.recipes.length + " وصفة بالماكروز ديالها";
+        if (c) c.textContent = arCount(D.recipes.length, "recipe") + " بالماكروز ديالها";
         const grid = $("#food-grid");
         if (grid) {
           const on = document.querySelector("[data-food].on");
@@ -1306,7 +1350,7 @@
     const post = D.recipes.filter((r) => r.type === "post");
     return `
     <div class="section-head" style="margin-top:6px">
-      <div><span class="eyebrow">الماكلة</span><h2>شنو تاكل قبل وبعد</h2><p id="food-count">${D.recipes.length} وصفة بالماكروز ديالها</p></div>
+      <div><span class="eyebrow">الماكلة</span><h2>شنو تاكل قبل وبعد</h2><p id="food-count">${arCount(D.recipes.length, "recipe")} بالماكروز ديالها</p></div>
     </div>
     <div class="segmented" role="tablist">
       <button class="on" data-food="all" type="button">كلشي</button>

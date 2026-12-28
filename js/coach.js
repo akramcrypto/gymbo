@@ -13,7 +13,23 @@
   try {
     EN = ((window.I18N && window.I18N.lang) || localStorage.getItem("gymbo.lang")) === "en";
   } catch (e) {}
-  function L(ar, en) { return EN ? en : ar; }
+  var UI_EN = EN;        /* chrome, and the chips before any message */
+  var MSG_EN = EN;       /* the language of the answer being built */
+  function L(ar, en) { return MSG_EN ? en : ar; }
+
+  /* Arabic script, or Darija written in Latin letters, gets an Arabic answer.
+     English gets English. Anything else follows the interface language. */
+  var DARIJA_LATIN = /\b(salam|salamo|salamou|salam3likom|salam3likoum|labas|labes|wach|wesh|wech|chno|shno|shnu|ash|kifach|kifash|kifech|3ndi|andi|3andek|bzaf|bezzaf|mzyan|mezian|khoya|khouya|sahbi|bghit|bghiti|kanbghi|n7taj|nhtaj|khasni|khassni|3la|3lash|3lach|fach|fin|wa9t|wakt|7it|hit|daba|dba|ch7al|chhal|machi|walou|yak|yallah|dir|ndir|n3mel|nmel|3afak|afak|safi|tayb|tayeb|zwina|zwin|khubz|khobz|bjaj|djej|djaj|roz|rroz|hout|lham|l7am|tmar|btata|3sel|7lib|hlib|choufan|chofan|3ndi|m3aya|3endi|nsit|ma3rftch|ma3reftch|3reft|9adit|kmlt|deret|dert|kayn|kayna|makaynch|makainsh|wa9ila|wakha|bhal|ki|kiya|had|hadi|hada|hadak|dyal|dial|dyali|dialy)\b/i;
+  var ARABIC = /[\u0600-\u06FF]/;
+  var ARABIZI = /\b[a-z]{0,6}[3579][a-z]{1,}\b/i;   /* 3ndi, n7taj, bzaf7, wa9t */
+  function looksArabic(t) { return ARABIC.test(t); }
+  function looksLatinDarija(t) { return DARIJA_LATIN.test(t) || ARABIZI.test(t); }
+  function messageLang(t) {
+    if (looksArabic(t)) return false;
+    if (looksLatinDarija(t)) return false;
+    if (/[a-z]/i.test(t)) return true;
+    return UI_EN;
+  }
 
   var KEY = "qa3a.v1";
   var D = window.DATA || { muscles: [], recipes: [], days: [], daysShort: [] };
@@ -103,7 +119,11 @@
     return s.trim();
   }
   function syn(q) { return String(q || "").replace(/بنش\s*بريس|بنش\s*برس/g, "ديفلوپي"); }
-  var ALIAS = [[/بنش\s*بريس|بنش\s*برس|bench\s*press/, "0042"]];
+  var ALIAS = [
+    [/بنش\s*بريس|بنش\s*برس|bench\s*press/, "0042"],
+    [/بولاب|بولاپ|pull\s*up|pullup|عقلة/, "0087"],
+    [/ديبس|ديپس|\bdips?\b/, "0054"]
+  ];
   function score(q, row) {
     var s = norm(q);
     if (!s) return 0;
@@ -204,14 +224,47 @@
     });
     return best;
   }
+  var AR_N = {
+    day: { f: ["يوم", "يومين", "أيام", "يوم"], g: "m" },
+    exercise: { f: ["تمرين", "تمرينين", "تمارين", "تمرين"], g: "m" },
+    recipe: { f: ["وصفة", "وصفتين", "وصفات", "وصفة"], g: "f" },
+    set: { f: ["سيري", "2 سيري", "سيريات", "سيري"], g: "m" },
+    hour: { f: ["ساعة", "ساعتين", "سوايع", "ساعة"], g: "f" },
+    minute: { f: ["دقيقة", "دقيقتين", "دقايق", "دقيقة"], g: "f" }
+  };
+  function arNoun(n, k) {
+    var e = AR_N[k], v = Math.abs(Number(n) || 0);
+    if (v === 1) return e.f[0];
+    if (v === 2) return e.f[1];
+    if (v >= 3 && v <= 10) return e.f[2];
+    return e.f[3];
+  }
+  function arCount(n, k) {
+    var e = AR_N[k], v = Math.abs(Number(n) || 0);
+    if (v === 1) return e.f[0] + (e.g === "f" ? " وحدة" : " واحد");
+    if (v === 2) return e.f[1];
+    return v + " " + arNoun(v, k);
+  }
+  function arSpan(n, k) {
+    var v = Math.abs(Number(n) || 0);
+    return v >= 3 ? v + " " + arNoun(v, k) : arNoun(v, k);
+  }
+  function arDaysLogged(n) {
+    var v = Math.abs(Number(n) || 0);
+    if (v === 1) return "يوم واحد مسجل";
+    if (v === 2) return "يومين مسجلين";
+    if (v >= 3 && v <= 10) return v + " أيام مسجلين";
+    return v + " يوم مسجل";
+  }
+
   function inText(diff) {
     var mins = Math.round(diff / 60000);
     if (mins <= 0) return L("دابا", "now");
-    if (mins < 60) return L("من بعد " + mins + " دقيقة", "in " + mins + " min");
+    if (mins < 60) return L("من بعد " + arSpan(mins, "minute"), "in " + mins + " min");
     var h = Math.floor(mins / 60), m = mins % 60;
-    if (h < 24) return L("من بعد " + h + " ساعة" + (m ? " و " + m + " دقيقة" : ""), "in " + h + "h" + (m ? " " + m + "m" : ""));
+    if (h < 24) return L("من بعد " + arSpan(h, "hour") + (m ? " و " + arSpan(m, "minute") : ""), "in " + h + "h" + (m ? " " + m + "m" : ""));
     var dd = Math.round(h / 24);
-    return L("من بعد " + dd + (dd === 1 ? " يوم" : " أيام"), "in " + dd + (dd === 1 ? " day" : " days"));
+    return L("من بعد " + arCount(dd, "day"), "in " + dd + (dd === 1 ? " day" : " days"));
   }
   function recentLogs(st, days) {
     var logs = st.logs || {}, out = [];
@@ -261,17 +314,10 @@
   function medical(t) { return anySub(t, MED_SUB) || anyWord(t, MED_WORD); }
   function medicalAnswer() {
     return {
-      html: L(
-        "هادشي خارج على اللي كنعاون بيه. أنا المدرب ديال gymbo: الحصص، الماكينات، التقنيات، والماكلة اللي فالمكتبة.",
-        "That's outside what I do. I'm the gymbo coach: sessions, machines, techniques and the food in the library."
-      ) +
-        "<br>" +
-        L("الوجع، الإصابة، الأمراض، الأدوية والمكمّلات خاصهم طبيب، ماشي تطبيق — حتى ولو كان السؤال بسيط.",
-          "Pain, injuries, conditions, medicines and supplements belong to a doctor, not an app, even when the question looks small.") +
-        "<br><b>" +
-        L("إلا كنتي كتحس بوجع ولا إصابة: حبس الحصة، وما تدرّبش على الوجع، وما تتجاهلش إشارة من جسمك. شوف طبيب.",
-          "If you feel pain or you're injured: stop the session, don't train through it, don't ignore a warning sign. See a doctor.") +
-        "</b>" + srcLine([L("حدود المدرب", "coach limits")])
+      html: "<b>" + esc(L("هادشي ديال طبيب، ماشي تطبيق.", "That belongs to a doctor, not an app.")) + "</b> " +
+        esc(L("الوجع، الإصابة، الأدوية والمكمّلات ما كنجاوبش عليهم. حبس الحصة، وما تدرّبش على الوجع، وشوف طبيب.",
+          "I don't answer on pain, injuries, medicines or supplements. Stop the session, don't train through it, and see a doctor.")) +
+        srcLine([L("حدود المدرب", "coach limits")])
     };
   }
 
@@ -284,7 +330,7 @@
       var s = todays[0];
       html += "<b>" + esc(L("حصة اليوم", "Today's session")) + "</b> — " + w(muscleName(s.muscle)) + " · " + esc(s.time);
       var n = (lib.counts && lib.counts[s.muscle]) || 0;
-      if (n) html += "<br>" + n + esc(L(" تمرين فالمكتبة على ", " exercises for ")) + w(muscleName(s.muscle));
+      if (n) html += "<br>" + esc(L(arCount(n, "exercise") + " فالمكتبة على ", n + " exercises for ")) + w(muscleName(s.muscle));
       var mine = Object.keys(st.logs || {}).filter(function (id) {
         var row = lib.rows.filter(function (r) { return r.id === id; })[0];
         return row && row.muscle === s.muscle;
@@ -347,10 +393,10 @@
     };
     return {
       html: "<b>" + esc(L("آخر 7 أيام", "Last 7 days")) + "</b><br>" +
-        esc(L(Object.keys(days).length + (Object.keys(days).length === 1 ? " يوم مسجل" : " أيام مسجلين") + " · " + sets + " سيري · " + Math.round(vol) + " كغ مجموع.",
+        esc(L(arDaysLogged(Object.keys(days).length) + " · " + arCount(sets, "set") + " · " + Math.round(vol) + " كغ مجموع.",
           Object.keys(days).length + " days logged · " + sets + " sets · " + Math.round(vol) + " kg total volume.")) +
         "<ul>" + top.map(function (t) {
-          return "<li>" + w(nameOf(t.id)) + " — " + t.sets + esc(L(" سيري · آخر مرة " + dateShort(t.last), " sets · last " + dateShort(t.last))) + "</li>";
+          return "<li>" + w(nameOf(t.id)) + " — " + esc(L(arCount(t.sets, "set"), t.sets + " sets")) + esc(L(" · آخر مرة " + dateShort(t.last), " · last " + dateShort(t.last))) + "</li>";
         }).join("") + "</ul>" +
         srcLine([SRC.log()])
     };
@@ -409,7 +455,7 @@
           esc(L("المكتبة ما كتعطي عدد سيريات محدد، وما نعطيكش رقم من عندي.", "The library gives no prescribed set count, and I won't invent one."));
         if (last) {
           var done = last.sets.filter(function (s) { return s.w || s.r; });
-          html += "<br>" + esc(L("اللي مسجل عندك عليها: " + dateShort(last.date) + " — " + last.sets.length + " سيري" +
+          html += "<br>" + esc(L("اللي مسجل عندك عليها: " + dateShort(last.date) + " — " + arCount(last.sets.length, "set") +
             (done.length ? " (" + done.slice(0, 3).map(function (s) { return (s.w || "—") + "×" + (s.r || "—"); }).join(" · ") + ")" : "") + ".",
             "What you logged on it: " + dateShort(last.date) + " — " + last.sets.length + " sets" +
             (done.length ? " (" + done.slice(0, 3).map(function (s) { return (s.w || "—") + "×" + (s.r || "—"); }).join(" · ") + ")" : "") + "."));
@@ -418,7 +464,7 @@
         }
       } else if (last) {
         var d2 = last.sets.filter(function (s) { return s.w || s.r; });
-        html += "<br><br>" + esc(L("آخر مرة " + dateShort(last.date) + ": " + last.sets.length + " سيري" +
+        html += "<br><br>" + esc(L("آخر مرة " + dateShort(last.date) + ": " + arCount(last.sets.length, "set") +
           (d2.length ? " (" + d2.slice(0, 3).map(function (s) { return (s.w || "—") + "×" + (s.r || "—"); }).join(" · ") + ")" : "") + ".",
           "Last time " + dateShort(last.date) + ": " + last.sets.length + " sets" +
           (d2.length ? " (" + d2.slice(0, 3).map(function (s) { return (s.w || "—") + "×" + (s.r || "—"); }).join(" · ") + ")" : "") + "."));
@@ -537,6 +583,140 @@
     };
   }
 
+  /* ---------------- food words: what is in his kitchen ---------------- */
+  var FOOD = {
+    egg: { ar: "البيض", al: ["بيض", "بيضه", "بيضات", "بيضة", "egg", "eggs", "oeuf", "oeufs"] },
+    chicken: { ar: "الدجاج", al: ["دجاج", "دجاجه", "دجاجة", "دجاجات", "djaj", "djej", "bjaj", "chicken", "poulet"] },
+    rice: { ar: "الأرز", al: ["ارز", "أرز", "رز", "rice", "roz", "riz"] },
+    fish: { ar: "الحوت", al: ["حوت", "سمك", "سمكه", "سمكة", "fish", "poisson", "thon"] },
+    meat: { ar: "اللحم", al: ["لحم", "لحمه", "لحمة", "lham", "l7am", "meat", "beef", "viande"] },
+    bread: { ar: "الخبز", al: ["خبز", "خبزه", "خبزة", "باغيط", "باغيت", "khubz", "khobz", "bread", "pain"] },
+    oats: { ar: "الشوفان", al: ["شوفان", "choufan", "chofan", "oats", "oat", "flocons", "avoine"] },
+    milk: { ar: "الحليب", al: ["حليب", "لبن", "hlib", "7lib", "milk", "lait"] },
+    dates: { ar: "التمر", al: ["تمر", "تمره", "تمرة", "تمرات", "tmar", "dates", "datte"] },
+    potato: { ar: "البطاطا", al: ["بطاطا", "بطاطس", "btata", "potato", "potatoes", "pomme"] },
+    lentils: { ar: "العدس", al: ["عدس", "lentils", "lentille", "lentilles"] },
+    chickpeas: { ar: "الحمص", al: ["حمص", "chickpeas", "pois"] },
+    tomato: { ar: "الطماطم", al: ["طماطم", "مطيشه", "مطيشة", "tomate", "tomates", "tomato", "tomatoes"] },
+    onion: { ar: "البصل", al: ["بصل", "بصله", "بصلة", "onion", "onions", "oignon", "oignons"] },
+    garlic: { ar: "الثوم", al: ["ثوم", "توم", "garlic", "ail"] },
+    oil: { ar: "الزيت", al: ["زيت", "oil", "huile"] },
+    honey: { ar: "العسل", al: ["عسل", "3sel", "honey", "miel"] },
+    banana: { ar: "الموز", al: ["موز", "موزه", "موزة", "banana", "bananas", "banane"] },
+    apple: { ar: "التفاح", al: ["تفاح", "تفاحه", "تفاحة", "apple", "pomme"] },
+    cheese: { ar: "الجبن", al: ["جبن", "جبنه", "جبنة", "fromage", "cheese"] },
+    butter: { ar: "الزبدة", al: ["زبده", "زبدة", "beurre", "butter"] },
+    semolina: { ar: "السميد", al: ["سميد", "semoule", "semolina"] },
+    couscous: { ar: "الكسكس", al: ["كسكس", "couscous"] },
+    pasta: { ar: "المعكرونة", al: ["معكرونه", "معكرونة", "مكرونة", "pasta", "pates"] },
+    veggies: { ar: "الخضر", al: ["خضر", "خضره", "خضرة", "لخضر", "legumes", "vegetables"] },
+    pepper: { ar: "الفلفل", al: ["فلفل", "poivre", "pepper"] },
+    cumin: { ar: "الكمون", al: ["كمون", "cumin"] },
+    cinnamon: { ar: "القرفة", al: ["قرفه", "قرفة", "cinnamon", "cannelle"] },
+    salt: { ar: "الملح", al: ["ملح", "sel", "salt"] },
+    sugar: { ar: "السكر", al: ["سكر", "sucre", "sugar"] },
+    coffee: { ar: "القهوة", al: ["قهوه", "قهوة", "cafe", "coffee"] },
+    tea: { ar: "أتاي", al: ["اتاي", "أتاي", "شاي", "the", "tea"] },
+    water: { ar: "الماء", al: ["ماء", "ما", "water", "eau"] },
+    yogurt: { ar: "الياغورت", al: ["ياغورت", "زبادي", "yogurt", "yaourt", "danone"] },
+    olive: { ar: "الزيتون", al: ["زيتون", "olives", "olive"] },
+    flour: { ar: "الدقيق", al: ["دقيق", "طحين", "farine", "flour"] },
+    tuna: { ar: "التونة", al: ["تونه", "تونة", "tuna"] },
+    almond: { ar: "اللوز", al: ["لوز", "amandes", "almond", "almonds"] },
+    walnut: { ar: "الكركاع", al: ["كركاع", "جوز", "noix", "walnut"] },
+    raisin: { ar: "الزبيب", al: ["زبيب", "raisins"] },
+    sesame: { ar: "الجلجلان", al: ["جلجلان", "سمسم", "sesame"] }
+  };
+  function normFood(w) {
+    var n = norm(w).replace(/^ال/, "").replace(/^لل/, "");
+    n = n.replace(/(ات|ين|ون)$/, "");
+    n = n.replace(/ه$/, "");
+    return n;
+  }
+  var FOOD_INDEX = (function () {
+    var idx = {};
+    Object.keys(FOOD).forEach(function (id) {
+      idx[id] = 1;
+      FOOD[id].al.forEach(function (a) {
+        var k = normFood(a);
+        if (k) idx[k] = id;
+      });
+    });
+    return idx;
+  })();
+  function foodId(w) {
+    var n = normFood(w);
+    if (n && FOOD_INDEX[n]) return FOOD_INDEX[n];
+    /* "والدجاج" / "بالبيض": the conjunction and the preposition ride on the word */
+    var m = normFood(n.replace(/^(و|ف|ب|ل)/, ""));
+    if (m && m !== n && FOOD_INDEX[m]) return FOOD_INDEX[m];
+    return null;
+  }
+  function foodsIn(text) {
+    var out = [], seen = {};
+    words(text).forEach(function (w) {
+      var id = foodId(w);
+      if (id && !seen[id]) { seen[id] = 1; out.push(id); }
+    });
+    return out;
+  }
+  var UNIT = /^(غ|غرام|غرامات|كغ|كيلو|ملعقه|ملاعق|كاس|كيسان|حبه|حبات|فص|فصوص|رشه|قبضه|كوب|اكواب|لتر|مل|جوج|واحد|واحده|ثلاثه|ربع|نص|شويه|حسب|حسبان|كامل|كامله|مقطع|مقطعه|مبشور|مبشوره|مسلوق|مسلوقه|مطبوخ|مطبوخه|طري|طريه|شريحه|شرائح|علبه|صدر|فخذ|g|gr|kg|ml|cup|tbsp|tsp|scoop|salt|to)$/;
+  function recipeItems(r) {
+    var items = [], seen = {};
+    (r.ingredients || []).forEach(function (line) {
+      var ws = words(line);
+      var hasOil = ws.some(function (w) { return foodId(w) === "oil"; });
+      ws.forEach(function (w) {
+        if (UNIT.test(w) || /^[0-9]+$/.test(w)) return;
+        var id = foodId(w);
+        if (id === "olive" && hasOil) return;
+        var key = id || w;
+        if (seen[key]) return;
+        seen[key] = 1;
+        items.push({ id: id, label: id ? FOOD[id].ar : w });
+      });
+    });
+    return items;
+  }
+  function answerPantry(list, have) {
+    var scored = [];
+    list.forEach(function (r) {
+      var items = recipeItems(r);
+      if (!items.length) return;
+      var hit = items.filter(function (i) { return i.id && have.indexOf(i.id) > -1; });
+      if (!hit.length) return;
+      scored.push({ r: r, items: items, hit: hit, score: hit.length / items.length, n: hit.length });
+    });
+    scored.sort(function (a, b) { return b.n - a.n || b.score - a.score; });
+    if (!scored.length) {
+      var common = {};
+      list.forEach(function (r) {
+        recipeItems(r).forEach(function (i) { if (i.id) common[i.label] = (common[i.label] || 0) + 1; });
+      });
+      var top = Object.keys(common).sort(function (a, b) { return common[b] - common[a]; }).slice(0, 12);
+      return {
+        html: "<b>" + esc(L("ما لقيتش وصفة بهاد المكونات.", "No recipe matches those ingredients.")) + "</b><br>" +
+          esc(L("المكتبة فيها وصفات بهاد المكونات: ", "The library's recipes use: ")) + esc(top.join(" · ")) +
+          srcLine([SRC.food()])
+      };
+    }
+    var html = "<b>" + esc(L("هاداك اللي كيدخل بهاد المكونات:", "These fit what you have:")) + "</b>" +
+      "<ul>" + scored.slice(0, 3).map(function (x) {
+        var missing = x.items.filter(function (i) { return !(i.id && have.indexOf(i.id) > -1); })
+          .map(function (i) { return i.label; });
+        var missTxt = missing.slice(0, 4).join(" · ") + (missing.length > 4 ? " +" + (missing.length - 4) : "");
+        return "<li><b>" + esc(x.r.name) + "</b> — " + x.r.kcal + " kcal · " +
+          esc(L("بروتين ", "protein ")) + x.r.protein + "g<br>" +
+          '<span style="color:var(--muted-2);font-size:11px">' +
+          esc(L("عندك: ", "you have: ")) + esc(x.hit.map(function (i) { return i.label; }).join(" · ")) +
+          (missing.length ? "<br>" + esc(L("ناقص: ", "missing: ")) + esc(missTxt) : "") +
+          "</span></li>";
+      }).join("") + "</ul>" +
+      esc(L("كل الوصفات فصفحة الماكلة.", "All of them are on the food page.")) +
+      srcLine([SRC.food()]);
+    return { html: html };
+  }
+
   /* ---------------- finding a named thing inside a sentence ---------------- */
   function findInText(text, rows) {
     var n = norm(text), best = null, bestLen = 0;
@@ -599,6 +779,26 @@
       .catch(function () { clearTimeout(timer); return null; });
   }
 
+  var GREET = /^(السلام|سلام|سلامو|اهلا|مرحبا|مرحبى|صباح الخير|مساء الخير|مسا الخير|هاي|هلا|salam|salamo|salamou|salut|hello|hi|hey|good morning|good evening|yo)(?:\s|[!.,?؟]|$)/i;
+  function isGreeting(t) {
+    var n = norm(t);
+    if (!GREET.test(n)) return false;
+    /* "سلام، شنو ندير اليوم" is a question with a greeting in front, not a greeting */
+    return words(t).length <= 4;
+  }
+  function greetingAnswer() {
+    var h = new Date().getHours();
+    var ar = h < 12 ? "صباح الخير" : h < 18 ? "نهارك مزيان" : "مساء الخير";
+    var en = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    return {
+      html: "<b>" + esc(L(ar + "!", en + "!")) + "</b> " +
+        esc(L("أنا المدرب ديال gymbo.", "I'm the gymbo coach.")) + "<br>" +
+        esc(L("كنعاونك فالحصص، الماكينات والتقنيات، والماكلة اللي فالمكتبة.",
+          "I help with sessions, machines and techniques, and the food in the library.")) +
+        srcLine([L("المدرب", "coach")])
+    };
+  }
+
   function capabilities() {
     return {
       html: "<b>" + esc(L("أنا المدرب ديال gymbo.", "I'm the gymbo coach.")) + "</b><br>" +
@@ -616,10 +816,9 @@
   }
   function unknown() {
     return {
-      html: esc(L("هاد السؤال خارج على اللي كنعرف. أنا مدرب فالتطبيق: الحصص، الماكينات، التقنيات، والماكلة اللي فالمكتبة — وبس.",
-        "That's outside what I know. I'm the app's coach: sessions, machines, techniques and the food in the library. Nothing else.")) +
-        "<br>" + esc(L("سولني مثلاً: شنو ندير اليوم؟ شنو درت هاد السيمانة؟ تقنية ماشين الفراشة؟ شنو ناكل بعد الحصة؟",
-          "Try: what should I train today? What did I do this week? Technique for the butterfly machine? What do I eat after?")) +
+      html: "<b>" + esc(L("أنا مدرب gymbo: الحصص، الماكينات، والماكلة اللي فالمكتبة.",
+        "I'm the gymbo coach: sessions, machines and the food in the library.")) + "</b> " +
+        esc(L("سولني على واحدة منهم، ولا اختار من التحت.", "Ask me about one of them, or pick one below.")) +
         srcLine([L("حدود المدرب", "coach limits")])
     };
   }
@@ -627,11 +826,21 @@
   function ask(text) {
     var t = String(text || "").trim();
     if (!t) return Promise.resolve(null);
+    MSG_EN = messageLang(t);          /* the answer speaks the language of the question */
+    renderChips(MSG_EN);
     if (medical(t)) return Promise.resolve(medicalAnswer());
+    if (isGreeting(t)) return Promise.resolve(greetingAnswer());
     if (anySub(t, K.help)) return Promise.resolve(capabilities());
 
     var kind = kindOf(t);
     var st = readState();
+    var have = foodsIn(t);
+
+    /* he told me what is in his kitchen: answer with dishes, and say what is missing */
+    if (have.length >= 1 && kind !== "protein" && kind !== "sets" && kind !== "tech") {
+      return recipes().then(function (list) { return answerPantry(list, have); })
+        .catch(function () { return unknown(); });
+    }
 
     if (kind === "protein") {
       return recipes().then(function (list) {
@@ -680,7 +889,8 @@
     ".coach-fab[hidden]{display:none}" +
     ".coach-btn{color:var(--lime);background:rgba(198,255,51,.09);border:1px solid rgba(198,255,51,.3)}" +
     ".coach-btn:hover{background:rgba(198,255,51,.16);color:var(--lime)}" +
-    ".coach-btn svg{width:19px;height:19px}" +
+    ".coach-btn .coach-mark{width:20px;height:20px;display:block}" +
+    ".coach-ico .coach-mark{width:18px;height:18px;display:block}" +
     "#coach{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}" +
     "#coach[hidden]{display:none}" +
     ".coach-panel{width:min(520px,100%);height:min(80vh,640px);display:flex;flex-direction:column;background:rgba(11,9,16,.94);border:1px solid var(--stroke-2);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -24px 60px -24px #000;animation:coachUp .26s cubic-bezier(.2,.8,.2,1)}" +
@@ -709,7 +919,8 @@
     ".coach-form button svg{width:19px;height:19px}" +
     "@media (prefers-reduced-motion:reduce){.coach-panel{animation:none}}";
 
-  var SPARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v3M12 18v3M4.2 7.5l2.1 2.1M17.7 14.4l2.1 2.1M3 12h3M18 12h3M4.2 16.5l2.1-2.1M17.7 9.6l2.1-2.1"/><circle cx="12" cy="12" r="3.2"/></svg>';
+  /* his mark: cut from the file he sent, on transparency, drawn in the button's lime */
+  var MARK = '<img class="coach-mark" src="assets/img/coach-mark.png" alt="" width="20" height="20" decoding="async">';
   var SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h13M11 5l7 7-7 7"/></svg>';
 
   var el = {};
@@ -727,7 +938,7 @@
     b.id = "coach-fab";
     b.setAttribute("aria-label", L("المدرب", "Coach"));
     b.setAttribute("title", L("المدرب", "Coach"));
-    b.innerHTML = SPARK;
+    b.innerHTML = MARK;
     b.addEventListener("click", open);
     var bar = document.querySelector(".top-actions");
     if (bar) {
@@ -764,6 +975,13 @@
     { ar: "شنو ناكل قبل الحصة", en: "What do I eat before" },
     { ar: "بديل للبنش بريس", en: "Swap for bench press" }
   ];
+  function renderChips(en) {
+    if (!el.chips) return;
+    el.chips.innerHTML = CHIPS.map(function (c) {
+      var label = en ? c.en : c.ar;
+      return '<button class="cchip" type="button" data-chip="' + esc(label) + '">' + esc(label) + "</button>";
+    }).join("");
+  }
   function buildPanel() {
     if (el.panel) return;
     var wrap = document.createElement("div");
@@ -775,7 +993,7 @@
     wrap.innerHTML =
       '<div class="coach-panel">' +
       '<div class="coach-head">' +
-      '<span class="coach-ico">' + SPARK + "</span>" +
+      '<span class="coach-ico">' + MARK + "</span>" +
       "<div><h2>" + esc(L("المدرب", "Coach")) + "</h2><p>" + esc(L("من داتا التطبيق، بلا إنترنت", "From the app's own data, offline")) + "</p></div>" +
       '<button class="icon-btn coach-x" type="button" aria-label="' + esc(L("سد", "Close")) + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
       "</div>" +
@@ -792,9 +1010,7 @@
     el.input = wrap.querySelector("#coach-in");
     el.form = wrap.querySelector("#coach-form");
 
-    el.chips.innerHTML = CHIPS.map(function (c) {
-      return '<button class="cchip" type="button" data-chip="' + esc(EN ? c.en : c.ar) + '">' + esc(EN ? c.en : c.ar) + "</button>";
-    }).join("");
+    renderChips(UI_EN);
     el.chips.addEventListener("click", function (e) {
       var b = e.target.closest("[data-chip]");
       if (!b) return;
@@ -813,13 +1029,17 @@
       if (e.key === "Escape" && el.wrap && !el.wrap.hidden) close();
     });
   }
+  var chain = Promise.resolve();
   function send(text) {
     say(text);
-    Promise.resolve(ask(text)).then(function (r) {
-      reply(r || unknown());
-    }).catch(function () {
-      reply({ html: esc(L("وقع مشكل. عاود المحاولة.", "Something went wrong. Try again.")) });
+    chain = chain.then(function () {
+      return Promise.resolve(ask(text)).then(function (r) {
+        reply(r || unknown());
+      }).catch(function () {
+        reply({ html: esc(L("وقع مشكل. عاود المحاولة.", "Something went wrong. Try again.")) });
+      });
     });
+    return chain;
   }
   function open() {
     injectCSS();
