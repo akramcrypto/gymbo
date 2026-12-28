@@ -806,15 +806,52 @@
       return { name: x.r.name, when: x.r.when || "", ingredients: (x.r.ingredients || []).slice(0, 8) };
     });
   }
+  /* words that name a muscle, so a "give me biceps exercises" question arrives with real data */
+  var MUS_WORDS = {
+    chest: ["صدر", "الصدر", "صدره", "chest", "pecs", "pectoraux"],
+    back: ["ظهر", "الظهر", "back", "dos", "لاتس", "lats"],
+    shoulders: ["كتف", "كتاف", "الكتاف", "اكتاف", "shoulder", "shoulders", "دالية", "delt"],
+    biceps: ["باي", "الباي", "بايسبس", "بيسبس", "biceps", "bicep"],
+    triceps: ["تراي", "التراي", "ترايسبس", "triceps", "tricep"],
+    legs: ["رجل", "رجلين", "الرجل", "ساق", "ساقين", "legs", "leg", "فخذ", "quad", "quadriceps"],
+    glutes: ["ماخرة", "الماخرة", "مأخرة", "جلوت", "glutes", "fessier"],
+    abs: ["بطن", "البطن", "كرش", "abs", "abdo", "مكعب"],
+    cardio: ["كارديو", "cardio", "جري", "running"]
+  };
+  function musclesIn(t) {
+    var ws = words(t).map(function (x) { return x.replace(/^(و|ف|ب|ل)/, ""); });
+    var out = [];
+    Object.keys(MUS_WORDS).forEach(function (id) {
+      var hit = MUS_WORDS[id].some(function (k) {
+        var n = norm(k).replace(/^(و|ف|ب|ل)/, "");
+        return ws.indexOf(n) > -1;
+      });
+      if (hit) out.push(id);
+    });
+    return out;
+  }
+  function muscleListContext(t, lib) {
+    if (!lib || !lib.rows) return "";
+    var ids = musclesIn(t);
+    if (!ids.length) return "";
+    return ids.slice(0, 2).map(function (id) {
+      var rows = lib.rows.filter(function (r) { return r.muscle === id; }).slice(0, 12);
+      if (!rows.length) return "";
+      return "the library's exercises for " + muscleName(id) + " (" + id + "): " +
+        rows.map(function (r) { return r.ar + " [" + r.eq + "]"; }).join(", ");
+    }).filter(Boolean).join(" || ");
+  }
+
   /* the library's own technique text for the movement he named, so the model does not improvise */
   function techContext(t, lib) {
     if (!lib || !lib.rows) return Promise.resolve("");
+    var mus = muscleListContext(t, lib);
     var rows = [];
     var best = bestSubject(t, lib);
     if (best && best.row) rows.push(best.row);
     findMany(t, lib, 25, 2).forEach(function (r) { if (!rows.some(function (x) { return x.id === r.id; })) rows.push(r); });
     rows = rows.slice(0, 2);
-    if (!rows.length) return Promise.resolve("");
+    if (!rows.length) return Promise.resolve(mus);
     return Promise.all(rows.map(function (row) {
       return technique(row.muscle).then(function (tech) {
         var d = tech[row.id] || null;
@@ -824,8 +861,11 @@
         if (d[1]) out += "; cue: " + d[1];
         return out;
       });
-    })).then(function (parts) { return parts.filter(Boolean).join(" || "); })
-      .catch(function () { return ""; });
+    })).then(function (parts) {
+      var out = parts.filter(Boolean).join(" || ");
+      if (mus) out = out ? out + " || " + mus : mus;
+      return out;
+    }).catch(function () { return mus; });
   }
   function llm(t, kind, have, list, tech) {
     if (!LLM_URL) return Promise.resolve(null);
@@ -960,8 +1000,9 @@
       });
     };
 
-    /* his own numbers (what is today, what he did this week) stay local: the model does not get to guess them */
-    if (kind === "today" || kind === "logs") return local(null);
+    /* his own numbers (what is today, what he did this week) stay local: the model does not get to guess them.
+       "شنو ندير فالصدر" names a muscle, so it is a request for exercises, not for today's plan. */
+    if (kind === "logs" || (kind === "today" && !musclesIn(t).length)) return local(null);
     /* the recipe library is Darija: an English food question is answered by the local renderer, which has English names */
     if (MSG_EN && foodish) return local(null);
     return pre.then(function (list) {

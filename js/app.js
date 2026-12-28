@@ -898,13 +898,11 @@
     const exN = ids.reduce((acc, mid) => acc + (CAT.counts[mid] || 0), 0);
     return `
     <a class="back-link" href="#schedule">→ رجع للجدول</a>
-    <section class="detail-hero">
-      <div class="detail-copy">
-        <span class="eyebrow">${esc(D.days[s.day] || "")} · <span class="num">${esc(s.time)}</span></span>
-        <h1>${esc(sessionTitle(s))}</h1>
-        <p>${esc(ids.map((mid) => { const m = muscleById(mid); return m ? m.fr : ""; }).filter(Boolean).join(" · "))}</p>
-        <div class="chips"><span class="pill green" id="muscle-count">${exN ? arCount(exN, "exercise") : "…"}</span></div>
-      </div>
+    <section class="glass session-hero">
+      <span class="eyebrow">${esc(D.days[s.day] || "")} · <span class="num">${esc(s.time)}</span></span>
+      <h1>${esc(sessionTitle(s))}</h1>
+      <p>${esc(ids.map((mid) => { const m = muscleById(mid); return m ? m.fr : ""; }).filter(Boolean).join(" · "))}</p>
+      <div class="chips"><span class="pill green" id="muscle-count">${exN ? arCount(exN, "exercise") : "…"}</span></div>
     </section>
     <div class="section-head"><div><h2>التمارين والتقنيات</h2><p>كل الماكينات ديال العضلات اللي فهاد الحصة، بلا تكرار</p></div></div>
     <div class="machines" id="ex-list"><div class="ex-skel">كنحمّلو التمارين…</div></div>
