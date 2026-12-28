@@ -951,10 +951,19 @@
     el.fab = b;
     return b;
   }
+  function inject(el, html) {
+    if (UI_EN !== MSG_EN && ARABIC.test(html)) {
+      var doc = new DOMParser().parseFromString("<div>" + html + "</div>", "text/html");
+      var src = doc.body.firstChild;
+      while (src && src.firstChild) el.appendChild(document.adoptNode(src.firstChild));
+      return;
+    }
+    el.innerHTML = html;
+  }
   function bubble(who, html) {
     var d = document.createElement("div");
     d.className = "cmsg " + who;
-    d.innerHTML = html;
+    inject(d, html);
     return d;
   }
   function scrollDown() {
@@ -977,10 +986,16 @@
   ];
   function renderChips(en) {
     if (!el.chips) return;
-    el.chips.innerHTML = CHIPS.map(function (c) {
+    el.chips.innerHTML = "";
+    CHIPS.forEach(function (c) {
       var label = en ? c.en : c.ar;
-      return '<button class="cchip" type="button" data-chip="' + esc(label) + '">' + esc(label) + "</button>";
-    }).join("");
+      var b = document.createElement("button");
+      b.className = "cchip";
+      b.type = "button";
+      b.setAttribute("data-chip", label);
+      b.textContent = label;
+      el.chips.appendChild(b);
+    });
   }
   function buildPanel() {
     if (el.panel) return;
