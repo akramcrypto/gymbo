@@ -774,7 +774,9 @@
       var ids = Object.keys(st.logs || {});
       if (ids.length) out.push("exercises with logged sets: " + ids.length);
     } catch (e) {}
-    out.push("interface language: " + (EN ? "en" : "ar") + "; keep the reply to 2 short sentences, no greeting");
+    out.push("interface language: " + (EN ? "en" : "ar"));
+    out.push("answer in " + (MSG_EN ? "English" : "Moroccan Darija") + ", 2 short sentences, no greeting");
+    if (MSG_EN) out.push("the recipe names and ingredients are in Moroccan Arabic: give them in English");
     return out.join("; ");
   }
   function recipePayload(list, have) {
