@@ -794,7 +794,8 @@
     if (!LLM_URL) return Promise.resolve(null);
     var body = { messages: [{ role: "user", content: t }], lang: MSG_EN ? "en" : "ar" };
     var foodish = kind === "food" || kind === "protein" || (have && have.length > 0);
-    if (foodish && list && list.length) body.recipes = recipePayload(list, have || []);
+    /* the library speaks Darija: in an English answer its names come back mixed, so English gets no recipe list */
+    if (foodish && list && list.length && !MSG_EN) body.recipes = recipePayload(list, have || []);
     try { body.context = contextLine(readState()); } catch (e) {}
     var ctl = null, timer = 0;
     var opts = { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
