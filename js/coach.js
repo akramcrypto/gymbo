@@ -661,6 +661,9 @@
     ".coach-fab:active{transform:scale(.95)}" +
     ".coach-fab svg{width:23px;height:23px}" +
     ".coach-fab[hidden]{display:none}" +
+    ".coach-btn{color:var(--lime);background:rgba(198,255,51,.09);border:1px solid rgba(198,255,51,.3)}" +
+    ".coach-btn:hover{background:rgba(198,255,51,.16);color:var(--lime)}" +
+    ".coach-btn svg{width:19px;height:19px}" +
     "#coach{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}" +
     "#coach[hidden]{display:none}" +
     ".coach-panel{width:min(520px,100%);height:min(80vh,640px);display:flex;flex-direction:column;background:rgba(11,9,16,.94);border:1px solid var(--stroke-2);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -24px 60px -24px #000;animation:coachUp .26s cubic-bezier(.2,.8,.2,1)}" +
@@ -704,13 +707,19 @@
     if (el.fab) return el.fab;
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "coach-fab";
     b.id = "coach-fab";
     b.setAttribute("aria-label", L("المدرب", "Coach"));
     b.setAttribute("title", L("المدرب", "Coach"));
     b.innerHTML = SPARK;
     b.addEventListener("click", open);
-    document.body.appendChild(b);
+    var bar = document.querySelector(".top-actions");
+    if (bar) {
+      b.className = "icon-btn coach-btn";
+      bar.insertBefore(b, bar.firstChild);
+    } else {
+      b.className = "coach-fab";
+      document.body.appendChild(b);
+    }
     el.fab = b;
     return b;
   }
@@ -798,7 +807,6 @@
   function open() {
     injectCSS();
     buildPanel();
-    if (el.fab) el.fab.hidden = true;
     el.wrap.hidden = false;
     document.body.style.overflow = "hidden";
     if (!el.log.childNodes.length) {
@@ -815,7 +823,6 @@
     if (!el.wrap) return;
     el.wrap.hidden = true;
     document.body.style.overflow = "";
-    if (el.fab) el.fab.hidden = false;
   }
 
   /* the button only exists once the app shell is on screen, never on the auth screen */
@@ -823,10 +830,9 @@
     var shell = document.getElementById("shell");
     if (!shell) return;
     var sync = function () {
-      if (shell.hidden) { if (el.fab) el.fab.hidden = true; return; }
+      if (shell.hidden) return;
       injectCSS();
       buildFab();
-      if (!el.wrap || el.wrap.hidden) el.fab.hidden = false;
     };
     sync();
     if (window.MutationObserver) {
