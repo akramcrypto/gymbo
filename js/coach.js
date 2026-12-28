@@ -875,6 +875,10 @@
     if (foodish && list && list.length && !MSG_EN) body.recipes = recipePayload(list, have || []);
     var ctx = "";
     try { ctx = contextLine(readState()); } catch (e) {}
+    /* a muscle question wants a short list of exercises, not two sentences */
+    if (tech && tech.indexOf("the library's exercises for") > -1) {
+      ctx = ctx.replace("2 short sentences, no greeting", "3 to 5 exercises from that list, one short line each, no greeting");
+    }
     if (tech) ctx += "; " + tech;
     body.context = ctx;
     var ctl = null, timer = 0;
