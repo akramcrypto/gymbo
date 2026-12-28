@@ -489,6 +489,7 @@
 
   /* ---------------- router ---------------- */
   function route() {
+    CURRENT_PAGE = "";
     if (!$("#sheet").hidden) closeSheet();
     if (!state.profile) { showAuth(); return; }
     $("#auth").hidden = true;
@@ -500,7 +501,7 @@
     if (page === "muscle" && arg) { view.innerHTML = viewMuscle(arg); paintExercises(arg); }
     else if (page === "schedule") { view.innerHTML = viewSchedule(); }
     else if (page === "food") { view.innerHTML = viewFood(); }
-    else if (page === "music") { view.innerHTML = viewMusic(); afterMusic(); }
+    else if (page === "music") { CURRENT_PAGE = "music"; view.innerHTML = viewMusic(); afterMusic(); }
     else if (page === "muscles") { view.innerHTML = viewMuscles(); afterFind(); }
     else { view.innerHTML = viewHome(); paintNext(); }
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
@@ -1390,8 +1391,77 @@
     </section>`;
   }
 
+  /* ---------- his own music: the files stay on this device, in IndexedDB ---------- */
+  const MUSIC_DB = "gymbo-music", MUSIC_STORE = "tracks";
+  let MY_TRACKS = [];            /* {id, title, artist, url, size} */
+  let MY_READY = false, MY_P = null, CURRENT_PAGE = "";
+  function mdb() {
+    return new Promise((res, rej) => {
+      if (!("indexedDB" in window)) return rej(new Error("no idb"));
+      const r = indexedDB.open(MUSIC_DB, 1);
+      r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains(MUSIC_STORE)) db.createObjectStore(MUSIC_STORE, { keyPath: "id", autoIncrement: true }); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  function mtx(mode, fn) {
+    return mdb().then((db) => new Promise((res, rej) => {
+      const tx = db.transaction(MUSIC_STORE, mode);
+      const req = fn(tx.objectStore(MUSIC_STORE));
+      tx.oncomplete = () => res(req ? req.result : undefined);
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error);
+    }));
+  }
+  function loadMine() {
+    if (MY_P) return MY_P;
+    MY_P = mtx("readonly", (s2) => s2.getAll()).then((rows) => {
+      MY_TRACKS.forEach((t) => { try { URL.revokeObjectURL(t.url); } catch (e) {} });
+      MY_TRACKS = (rows || []).sort((a, b) => a.id - b.id).map((r) => ({
+        id: r.id, title: r.name || "Track", artist: r.artist || "ديالي",
+        url: URL.createObjectURL(r.blob), size: r.size || 0
+      }));
+      MY_READY = true;
+      refreshMusic();
+      return MY_TRACKS;
+    }).catch(() => { MY_READY = true; MY_TRACKS = []; return MY_TRACKS; });
+    return MY_P;
+  }
+  function refreshMusic() {
+    if (CURRENT_PAGE !== "music") return;
+    const a = document.getElementById("audio");
+    if (a && !a.paused) return;     /* never cut the music he is listening to */
+    route();
+  }
+  function allTracks() {
+    const mine = MY_TRACKS.map((t, i) => ({
+      title: t.title, artist: t.artist, file: t.url, mine: true, id: t.id,
+      img: "assets/img/alt" + ((i % 4) + 1) + ".jpg", bpm: 0
+    }));
+    return D.tracks.concat(mine);
+  }
+  function myMusicBlock() {
+    const rows = MY_TRACKS.length
+      ? MY_TRACKS.map((t, i) => `<div class="mtr">
+          <span class="t"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></span>
+          <button class="mplay" type="button" data-mplay="${D.tracks.length + i}" aria-label="شغل">▶</button>
+          <button class="mdel" type="button" data-mdel="${t.id}" aria-label="حيّد">✕</button>
+        </div>`).join("")
+      : `<p class="mm-empty">${MY_READY ? "ما زدتي حتى ملف دابا." : "كنقرا الملفات…"}</p>`;
+    return `<section class="glass my-music" id="my-music">
+      <div class="mm-head">
+        <div><b>الموسيقى ديالي</b><span>الملفات كتبع فهاد التليفون بوحدو. ما كتطلعش لأي سيرفر.</span></div>
+        <label class="btn btn-ghost btn-sm" for="mm-pick" style="width:auto">زيد ملفات</label>
+      </div>
+      <input id="mm-pick" type="file" accept="audio/*" multiple hidden>
+      <div class="mm-list">${rows}</div>
+      <p class="mm-note">أغانيك، من التيليفون ديالك. كيتشغلو من الجهاز، حتى بلا إنترنت، وكيبقاو من بعد ما تسد التطبيق.</p>
+    </section>`;
+  }
+
   function viewMusic() {
-    const t = D.tracks[state.player.track] || D.tracks[0];
+    const T = allTracks();
+    const t = T[state.player.track] || T[0];
     return `
     <div class="section-head" style="margin-top:6px">
       <div><span class="eyebrow">الموسيقى</span><h2>شغل ديال الحصة</h2><p>موسيقى مجانية بلا حقوق — كتخدم بلا إنترنت من بعد أول مرة</p></div>
@@ -1418,14 +1488,15 @@
         <button id="repeat" type="button" aria-label="عاود"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
       </div>
       <div class="playlist">
-        ${D.tracks.map((tr, i) => `<button class="track ${i === state.player.track ? "on" : ""}" data-track="${i}" type="button">
+        ${T.map((tr, i) => `<button class="track ${i === state.player.track ? "on" : ""}" data-track="${i}" type="button">
           <span class="n num">${i + 1}</span>
           <span class="t"><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></span>
-          <span class="d">${tr.bpm ? tr.bpm + " BPM" : "♫"}</span>
+          <span class="d">${tr.mine ? "ديالي" : (tr.bpm ? tr.bpm + " BPM" : "♫")}</span>
         </button>`).join("")}
       </div>
       <audio id="audio" preload="metadata" src="${t.file}"></audio>
     </section>
+    ${myMusicBlock()}
     ${spotifyBlock()}
     ${footerNote()}`;
   }
@@ -1609,7 +1680,9 @@
     const audio = $("#audio");
     if (!audio) return;
     audioEl = audio;
-    const t = D.tracks[state.player.track] || D.tracks[0];
+    const T0 = allTracks();
+    if (state.player.track >= T0.length) state.player.track = 0;
+    const t = T0[state.player.track] || T0[0];
     audio.currentTime = 0;
     const bar = $("#bar"), fill = $("#fill"), cur = $("#t-cur"), dur = $("#t-dur");
     const fmt = (s) => {
@@ -1661,6 +1734,33 @@
         if (a) a.play().then(() => { $("#play-ico").setAttribute("d", "M7 5h4v14H7zM13 5h4v14h-4z"); $("#player").classList.add("playing"); }).catch(() => {});
       }, 120);
     }));
+    const pick = $("#mm-pick");
+    if (pick) pick.addEventListener("change", () => {
+      const files = Array.from(pick.files || []).filter((f) => /^audio\//.test(f.type) || /\.(mp3|m4a|aac|ogg|oga|wav|opus|flac|weba)$/i.test(f.name));
+      if (!files.length) { toast("اختار ملفات صوت"); return; }
+      toast("كنزيد " + files.length + " ملف…");
+      let chain = Promise.resolve();
+      files.forEach((f) => {
+        chain = chain.then(() => mtx("readwrite", (s2) => s2.add({ name: f.name.replace(/\.[^.]+$/, ""), artist: "", blob: f, size: f.size, type: f.type, added: Date.now() })));
+      });
+      chain.then(() => { MY_P = null; return loadMine(); })
+        .then(() => { toast("زدت " + files.length + " ملف"); refreshMusic(); })
+        .catch(() => toast("ما قدرتش نخزن الملفات. شوف المساحة فالتليفون."));
+    });
+    $$("[data-mplay]").forEach((b) => b.addEventListener("click", () => {
+      state.player.track = parseInt(b.getAttribute("data-mplay"), 10);
+      save(); route();
+      setTimeout(() => {
+        const a = $("#audio");
+        if (a) a.play().then(() => { $("#play-ico").setAttribute("d", "M7 5h4v14H7zM13 5h4v14h-4z"); $("#player").classList.add("playing"); }).catch(() => {});
+      }, 120);
+    }));
+    $$("[data-mdel]").forEach((b) => b.addEventListener("click", () => {
+      const id = parseInt(b.getAttribute("data-mdel"), 10);
+      mtx("readwrite", (s2) => s2.delete(id)).then(() => { MY_P = null; return loadMine(); })
+        .then(() => { if (state.player.track >= allTracks().length) { state.player.track = 0; save(); } refreshMusic(); })
+        .catch(() => toast("ما قدرتش نحيّد الملف."));
+    }));
     audio.addEventListener("play", () => setIcon(true));
     audio.addEventListener("pause", () => setIcon(false));
 
@@ -1683,12 +1783,12 @@
       act("nexttrack", () => nextTrack());
       act("previoustrack", () => prevTrack());
       act("seekto", (d) => { if (typeof d.seekTime === "number") audio.currentTime = d.seekTime; });
-      audio.addEventListener("ended", () => setMeta(D.tracks[state.player.track] || D.tracks[0]));
+      audio.addEventListener("ended", () => setMeta(allTracks()[state.player.track] || D.tracks[0]));
     }
   }
 
   function nextTrack() {
-    const n = D.tracks.length;
+    const n = Math.max(1, allTracks().length);
     let i = state.player.track;
     if (state.player.shuffle) { let r = i; while (r === i && n > 1) r = Math.floor(Math.random() * n); i = r; }
     else i = (i + 1) % n;
@@ -1696,7 +1796,7 @@
     setTimeout(() => { const a = $("#audio"); if (a) a.play().catch(() => {}); }, 150);
   }
   function prevTrack() {
-    const n = D.tracks.length;
+    const n = Math.max(1, allTracks().length);
     state.player.track = (state.player.track - 1 + n) % n;
     save(); route();
     setTimeout(() => { const a = $("#audio"); if (a) a.play().catch(() => {}); }, 150);
@@ -1902,6 +2002,7 @@
 
     setInterval(tick, 20000);
     setTimeout(tick, 1500);
+    loadMine();   /* his own tracks, read once from this device */
 
     // library loads after the first screen is painted, never blocks it
     setTimeout(() => {

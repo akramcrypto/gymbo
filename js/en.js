@@ -1980,5 +1980,15 @@ window.EN = {
 "يوم": "1d",
 "أيام": "days",
 "سوايع": "hours",
-"دقايق": "minutes"
+"دقايق": "minutes",
+"الموسيقى ديالي": "My music",
+"الملفات كتبع فهاد التليفون بوحدو. ما كتطلعش لأي سيرفر.": "The files stay on this phone only. Nothing goes to a server.",
+"زيد ملفات": "Add files",
+"ما زدتي حتى ملف دابا.": "No files added yet.",
+"كنقرا الملفات…": "Reading files…",
+"أغانيك، من التيليفون ديالك. كيتشغلو من الجهاز، حتى بلا إنترنت، وكيبقاو من بعد ما تسد التطبيق.": "Your own songs, from your phone. They play from the device, offline, and stay after you close the app.",
+"ديالي": "mine",
+"اختار ملفات صوت": "Pick audio files",
+"ما قدرتش نخزن الملفات. شوف المساحة فالتليفون.": "Could not store the files. Check the free space on the phone.",
+"ما قدرتش نحيّد الملف.": "Could not remove the file."
 };

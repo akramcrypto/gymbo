@@ -486,3 +486,18 @@ html[lang="en"] body{letter-spacing:.1px}
 html[lang="ar"] .lbl-en{display:none}
 html[lang="en"] .lbl-ar{display:none}
 html[lang="en"] .fr-label{display:none}
+
+/* my music: his own files, kept on the device */
+.my-music{padding:16px;margin-top:16px}
+.mm-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mm-head b{display:block;font-size:14px}
+.mm-head span{display:block;font-size:11.5px;color:var(--muted-2);margin-top:3px;line-height:1.5}
+.mm-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.mtr{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.03);border:1px solid var(--stroke-2);border-radius:12px;padding:9px 11px}
+.mtr .t{flex:1;min-width:0}
+.mtr .t b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtr .t span{font-size:11px;color:var(--muted-2)}
+.mplay,.mdel{flex:0 0 auto;width:30px;height:30px;border-radius:9px;border:1px solid var(--stroke-2);background:transparent;color:var(--text);font-size:12px;line-height:1}
+.mplay{color:var(--lime);border-color:rgba(198,255,51,.3)}
+.mdel{color:var(--muted-2)}
+.mm-note,.mm-empty{font-size:11px;color:var(--muted-2);margin:10px 0 0;line-height:1.6}
