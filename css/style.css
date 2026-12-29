@@ -265,8 +265,8 @@ img{display:block;max-width:100%}
 .now h3{margin:0;font-size:19px;font-weight:800;letter-spacing:-.3px}
 .now p{margin:3px 0 0;color:var(--muted);font-size:12px}
 .timeline{display:flex;align-items:center;gap:10px;font-family:var(--font-lat);font-size:11px;color:var(--muted);direction:ltr}
-.bar{position:relative;flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.1);cursor:pointer;overflow:hidden}
-.bar .fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--violet),var(--lime));border-radius:99px;box-shadow:0 0 12px rgba(198,255,51,.5)}
+.bar{position:relative;flex:1;height:22px;padding:8px 0;background-clip:content-box;border-radius:99px;background-color:rgba(255,255,255,.1);cursor:pointer}
+.bar .fill{position:absolute;top:8px;bottom:8px;left:0;width:0;background:linear-gradient(90deg,var(--violet),var(--lime));border-radius:99px;box-shadow:0 0 12px rgba(198,255,51,.5)}
 .controls{display:flex;align-items:center;justify-content:center;gap:16px;margin:18px 0 6px}
 .controls button{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--stroke);transition:.2s}
 .controls button:hover{background:rgba(125,57,235,.14);color:var(--violet-text)}
