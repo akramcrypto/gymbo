@@ -1774,6 +1774,28 @@
     player.classList.toggle("playing", on);
     btn.setAttribute("aria-label", on ? "وقف" : "شغل");
   }
+  /* Cloudflare Pages answers a Range request with the whole file, so the browser reports
+     the audio as unseekable. A blob of the same file is seekable, and the service worker
+     keeps it cached, so each built-in track is loaded through a blob URL. */
+  const SRC_CACHE = {};
+  const SRC_ORDER = [];
+  function blobSrc(file) {
+    if (SRC_CACHE[file]) return Promise.resolve(SRC_CACHE[file]);
+    return fetch(file, { cache: "force-cache" }).then((r) => {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.blob();
+    }).then((b) => {
+      const u = URL.createObjectURL(b);
+      SRC_CACHE[file] = u;
+      SRC_ORDER.push(file);
+      while (SRC_ORDER.length > 3) {
+        const old = SRC_ORDER.shift();
+        try { URL.revokeObjectURL(SRC_CACHE[old]); } catch (e) {}
+        delete SRC_CACHE[old];
+      }
+      return u;
+    });
+  }
   function setTrack(i, play) {
     const T = allTracks();
     if (!T.length) return;
@@ -1781,12 +1803,24 @@
     save();
     const audio = ensureAudio();
     const t = T[state.player.track];
-    if (audio.getAttribute("data-src") !== t.file) {
-      audio.setAttribute("data-src", t.file);
+    if (audio.getAttribute("data-src") === t.file) { if (play) audio.play().catch(() => {}); return; }
+    audio.setAttribute("data-src", t.file);
+    if (t.mine) {
       audio.src = t.file;
       try { audio.load(); } catch (e) {}
+      if (play) audio.play().catch(() => {});
+      return;
     }
-    if (play) audio.play().catch(() => {});
+    blobSrc(t.file).then((u) => {
+      if (audio.getAttribute("data-src") !== t.file) return;   /* he moved on while it loaded */
+      audio.src = u;
+      try { audio.load(); } catch (e) {}
+      if (play) audio.play().catch(() => {});
+    }).catch(() => {
+      audio.src = t.file;                 /* fall back to streaming, still plays, just cannot scrub */
+      try { audio.load(); } catch (e) {}
+      if (play) audio.play().catch(() => {});
+    });
   }
   function afterMusic() {
     const audio = ensureAudio();
@@ -1794,9 +1828,7 @@
     if (state.player.track >= T0.length) state.player.track = 0;
     const t = T0[state.player.track] || T0[0];
     if (t && audio.getAttribute("data-src") !== t.file) {
-      audio.setAttribute("data-src", t.file);
-      audio.src = t.file;
-      try { audio.load(); } catch (e) {}
+      setTrack(state.player.track, false);
     }
     paintPlaying(!audio.paused);
     paintProgress();
