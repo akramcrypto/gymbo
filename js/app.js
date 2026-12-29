@@ -325,6 +325,12 @@
         if (/[?&](apiKey|oobCode)=/.test(location.search)) {
           history.replaceState(null, "", location.pathname + location.hash);
         }
+        var pend = 0;
+        try { pend = parseInt(sessionStorage.getItem("gymbo.auth.pending") || "0", 10); } catch (e0) {}
+        if (!(res && res.user) && pend && Date.now() - pend < 300000) {
+          try { sessionStorage.removeItem("gymbo.auth.pending"); } catch (e0) {}
+          authNote("ما كملش الدخول بحساب Google. عاود جرّب، ولا كمّل بلا حساب.");
+        }
       } catch (e) {
         const code = (e && e.code) || "";
         if (code === "auth/unauthorized-domain") authNote("هاد الدومين ماشي مصرح بيه فـFirebase Authentication. زيد akramcrypto.github.io فقائمة الدومينات.");
@@ -340,6 +346,7 @@
             photo: user.photoURL || ""
           };
           state.local = false;
+          try { sessionStorage.removeItem("gymbo.auth.pending"); } catch (e0) {}
           save();
           showApp();
           cloudLogRead();
@@ -386,7 +393,7 @@
         return;
       }
       if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment" || code === "auth/cancelled-popup-request" || code === "auth/web-storage-unsupported") {
-        try { await authMod.signInWithRedirect(fbAuth, provider); return; }
+        try { try { sessionStorage.setItem("gymbo.auth.pending", String(Date.now())); } catch (e0) {} await authMod.signInWithRedirect(fbAuth, provider); return; }
         catch (e2) { authNote("ما قدرناش نفتحو نافذة الدخول. جرّب من المتصفح، ماشي من التطبيق."); return; }
       }
       toast("ما قدرناش ندخلو بحساب Google. عاود جرّب ولا كمّل محلياً.");
@@ -1542,7 +1549,6 @@
           <span class="d">${tr.mine ? "ديالي" : (tr.bpm ? tr.bpm + " BPM" : "♫")}</span>
         </button>`).join("")}
       </div>
-      <audio id="audio" preload="metadata" src="${t.file}"></audio>
     </section>
     ${myMusicBlock()}
     ${spotifyBlock()}
@@ -1725,36 +1731,78 @@
     $$("[data-recipe]").forEach((b) => b.addEventListener("click", () => recipeSheet(b.getAttribute("data-recipe"))));
   }
 
+  /* the player keeps one <audio> for the whole session: leaving the page no longer stops the music */
+  const fmt = (s) => {
+    s = Math.max(0, Math.floor(s || 0));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  };
+  function ensureAudio() {
+    if (audioEl && audioEl.parentNode) return audioEl;
+    audioEl = document.createElement("audio");
+    audioEl.id = "audio";
+    audioEl.preload = "metadata";
+    document.body.appendChild(audioEl);
+    audioEl.addEventListener("loadedmetadata", () => {
+      const dur = $("#t-dur");
+      if (dur) dur.textContent = fmt(audioEl.duration);
+      paintProgress();
+    });
+    audioEl.addEventListener("timeupdate", () => {
+      state.player.time = audioEl.currentTime;
+      paintProgress();
+    });
+    audioEl.addEventListener("ended", () => {
+      if (state.player.repeat) { audioEl.currentTime = 0; audioEl.play().catch(() => {}); return; }
+      nextTrack();
+    });
+    audioEl.addEventListener("play", () => paintPlaying(true));
+    audioEl.addEventListener("pause", () => paintPlaying(false));
+    return audioEl;
+  }
+  function paintProgress() {
+    const fill = $("#fill"), cur = $("#t-cur");
+    if (!fill || !cur || !audioEl) return;
+    if (audioEl.duration) fill.style.width = (audioEl.currentTime / audioEl.duration * 100) + "%";
+    cur.textContent = fmt(audioEl.currentTime);
+    const dur = $("#t-dur");
+    if (dur && audioEl.duration) dur.textContent = fmt(audioEl.duration);
+  }
+  function paintPlaying(on) {
+    const player = $("#player"), ico = $("#play-ico"), btn = $("#play");
+    if (!player || !ico || !btn) return;
+    ico.setAttribute("d", on ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z");
+    player.classList.toggle("playing", on);
+    btn.setAttribute("aria-label", on ? "وقف" : "شغل");
+  }
+  function setTrack(i, play) {
+    const T = allTracks();
+    if (!T.length) return;
+    state.player.track = ((i % T.length) + T.length) % T.length;
+    save();
+    const audio = ensureAudio();
+    const t = T[state.player.track];
+    if (audio.getAttribute("data-src") !== t.file) {
+      audio.setAttribute("data-src", t.file);
+      audio.src = t.file;
+      try { audio.load(); } catch (e) {}
+    }
+    if (play) audio.play().catch(() => {});
+  }
   function afterMusic() {
-    const audio = $("#audio");
-    if (!audio) return;
-    audioEl = audio;
+    const audio = ensureAudio();
     const T0 = allTracks();
     if (state.player.track >= T0.length) state.player.track = 0;
     const t = T0[state.player.track] || T0[0];
-    audio.currentTime = 0;
+    if (t && audio.getAttribute("data-src") !== t.file) {
+      audio.setAttribute("data-src", t.file);
+      audio.src = t.file;
+      try { audio.load(); } catch (e) {}
+    }
+    paintPlaying(!audio.paused);
+    paintProgress();
     const bar = $("#bar"), fill = $("#fill"), cur = $("#t-cur"), dur = $("#t-dur");
-    const fmt = (s) => {
-      s = Math.max(0, Math.floor(s || 0));
-      return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-    };
-    audio.addEventListener("loadedmetadata", () => { dur.textContent = fmt(audio.duration); });
-    audio.addEventListener("timeupdate", () => {
-      if (!audio.duration) return;
-      fill.style.width = (audio.currentTime / audio.duration * 100) + "%";
-      cur.textContent = fmt(audio.currentTime);
-      state.player.time = audio.currentTime;
-    });
-    audio.addEventListener("ended", () => {
-      if (state.player.repeat) { audio.currentTime = 0; audio.play(); return; }
-      nextTrack();
-    });
     const play = $("#play");
-    const setIcon = (playing) => {
-      $("#play-ico").setAttribute("d", playing ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z");
-      $("#player").classList.toggle("playing", playing);
-      play.setAttribute("aria-label", playing ? "وقف" : "شغل");
-    };
+    const setIcon = (playing) => paintPlaying(playing);
     play.addEventListener("click", () => {
       if (audio.paused) audio.play().then(() => setIcon(true)).catch(() => toast("المتصفح منع التشغيل. عاود كليكي."));
       else { audio.pause(); setIcon(false); }
@@ -1775,13 +1823,8 @@
     sh.addEventListener("click", () => { state.player.shuffle = !state.player.shuffle; sh.classList.toggle("on", state.player.shuffle); save(); });
     rp.addEventListener("click", () => { state.player.repeat = !state.player.repeat; rp.classList.toggle("on", state.player.repeat); save(); });
     $$("[data-track]").forEach((b) => b.addEventListener("click", () => {
-      state.player.track = parseInt(b.getAttribute("data-track"), 10);
-      save();
+      setTrack(parseInt(b.getAttribute("data-track"), 10), true);
       route();
-      setTimeout(() => {
-        const a = $("#audio");
-        if (a) a.play().then(() => { $("#play-ico").setAttribute("d", "M7 5h4v14H7zM13 5h4v14h-4z"); $("#player").classList.add("playing"); }).catch(() => {});
-      }, 120);
     }));
     const pick = $("#mm-pick");
     if (pick) pick.addEventListener("change", () => {
@@ -1797,12 +1840,8 @@
         .catch(() => toast("ما قدرتش نخزن الملفات. شوف المساحة فالتليفون."));
     });
     $$("[data-mplay]").forEach((b) => b.addEventListener("click", () => {
-      state.player.track = parseInt(b.getAttribute("data-mplay"), 10);
-      save(); route();
-      setTimeout(() => {
-        const a = $("#audio");
-        if (a) a.play().then(() => { $("#play-ico").setAttribute("d", "M7 5h4v14H7zM13 5h4v14h-4z"); $("#player").classList.add("playing"); }).catch(() => {});
-      }, 120);
+      setTrack(parseInt(b.getAttribute("data-mplay"), 10), true);
+      route();
     }));
     $$("[data-mdel]").forEach((b) => b.addEventListener("click", () => {
       const id = parseInt(b.getAttribute("data-mdel"), 10);
@@ -1810,8 +1849,7 @@
         .then(() => { if (state.player.track >= allTracks().length) { state.player.track = 0; save(); } refreshMusic(); })
         .catch(() => toast("ما قدرتش نحيّد الملف."));
     }));
-    audio.addEventListener("play", () => setIcon(true));
-    audio.addEventListener("pause", () => setIcon(false));
+    /* play/pause visuals come from the shared handlers in ensureAudio() */
 
     // lock screen / notification controls, so the music keeps going when the screen is off
     if ("mediaSession" in navigator) {
@@ -1832,7 +1870,7 @@
       act("nexttrack", () => nextTrack());
       act("previoustrack", () => prevTrack());
       act("seekto", (d) => { if (typeof d.seekTime === "number") audio.currentTime = d.seekTime; });
-      audio.addEventListener("ended", () => setMeta(allTracks()[state.player.track] || D.tracks[0]));
+      /* the track change on "ended" is handled once, in ensureAudio() */
     }
   }
 
@@ -1841,14 +1879,13 @@
     let i = state.player.track;
     if (state.player.shuffle) { let r = i; while (r === i && n > 1) r = Math.floor(Math.random() * n); i = r; }
     else i = (i + 1) % n;
-    state.player.track = i; save(); route();
-    setTimeout(() => { const a = $("#audio"); if (a) a.play().catch(() => {}); }, 150);
+    setTrack(i, true);
+    if (CURRENT_PAGE === "music") route();
   }
   function prevTrack() {
     const n = Math.max(1, allTracks().length);
-    state.player.track = (state.player.track - 1 + n) % n;
-    save(); route();
-    setTimeout(() => { const a = $("#audio"); if (a) a.play().catch(() => {}); }, 150);
+    setTrack(state.player.track - 1 + n, true);
+    if (CURRENT_PAGE === "music") route();
   }
 
   /* ---------------- sheets ---------------- */
