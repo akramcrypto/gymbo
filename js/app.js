@@ -18,7 +18,7 @@
   function isNativeApp() {
     try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
   }
-  function showUpdateBar(latest) {
+  function showUpdateBar() {
     if (document.getElementById("update-bar")) return;
     const bar = document.createElement("div");
     bar.id = "update-bar";
@@ -39,9 +39,15 @@
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => {
           if (!j) return;
-          const m = /build (\d+)/.exec(j.name || "");
-          const latest = m ? parseInt(m[1], 10) : 0;
-          if (latest && latest > (parseInt(local.build, 10) || 0)) showUpdateBar(latest);
+          /* the release name carries "build N"; the tag carries the version. Either one wins. */
+          const mb = /build (\d+)/.exec((j.name || "") + " " + (j.body || ""));
+          const latestBuild = mb ? parseInt(mb[1], 10) : 0;
+          const mt = /v?(\d+)\.(\d+)\.(\d+)/.exec(j.tag_name || "");
+          const tagNum = mt ? parseInt(mt[1], 10) * 1e6 + parseInt(mt[2], 10) * 1e3 + parseInt(mt[3], 10) : 0;
+          const mv = /(\d+)\.(\d+)\.(\d+)/.exec(String(local.version || ""));
+          const localNum = mv ? parseInt(mv[1], 10) * 1e6 + parseInt(mv[2], 10) * 1e3 + parseInt(mv[3], 10) : 0;
+          const newer = (latestBuild && latestBuild > (parseInt(local.build, 10) || 0)) || (tagNum && localNum && tagNum > localNum);
+          if (newer) showUpdateBar();
         }))
       .catch(() => {});
   }
