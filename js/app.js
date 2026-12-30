@@ -1143,6 +1143,14 @@
   const round1 = (n) => Math.round(n * 10) / 10;
   const weeksAr = (n) => (n === 1 ? "أسبوع" : n === 2 ? "أسبوعين" : n >= 3 && n <= 10 ? n + " أسابيع" : n + " أسبوع");
   /* the whole phrase, so the adjective agrees: أسبوع متتالي / أسبوعين متتاليين / أسابيع متتالية */
+  /* تمرين واحد مسجل / تمرينين مسجلين / 3 تمارين مسجلة — the adjective has to agree */
+  function exRecorded(n) {
+    const v = Math.abs(Number(n) || 0);
+    if (v === 1) return "تمرين واحد مسجل";
+    if (v === 2) return "تمرينين مسجلين";
+    if (v >= 3 && v <= 10) return v + " تمارين مسجلة";
+    return v + " تمرين مسجل";
+  }
   const weeksStreak = (n) => (n === 1 ? "أسبوع متتالي" : n === 2 ? "أسبوعين متتاليين" : n >= 3 && n <= 10 ? n + " أسابيع متتالية" : n + " أسبوع متتالي");
 
   /* every day he actually put numbers in for one exercise */
@@ -1439,7 +1447,7 @@
     const strongest = rows.slice().sort((a, b) => b.pr.e1rm - a.pr.e1rm)[0];
     const head = `
     <div class="section-head" style="margin-top:6px">
-      <div><span class="eyebrow">التقدم</span><h2>الأرقام ديالك</h2><p>${rows.length ? arCount(rows.length, "exercise") + " مسجلين" : "ما سجلتي حتى سيري"}</p></div>
+      <div><span class="eyebrow">التقدم</span><h2>الأرقام ديالك</h2><p>${rows.length ? exRecorded(rows.length) : "ما سجلتي حتى سيري"}</p></div>
       ${st.cur ? `<span class="streak">${flameSVG()} ${weeksAr(st.cur)}</span>` : ""}
     </div>
     <div class="stats">
@@ -2558,7 +2566,7 @@
       ics.push("DTEND:" + f(end));
       ics.push("RRULE:FREQ=WEEKLY;BYDAY=" + dayCode[s.day]);
       ics.push("SUMMARY:gymbo — " + mu);
-      ics.push("DESCRIPTION:" + (ids.map((mid) => { const m = muscleById(mid); return m ? m.fr : ""; }).filter(Boolean).join(" · ") + " · " + exN + " تمرين"));
+      ics.push("DESCRIPTION:" + (ids.map((mid) => { const m = muscleById(mid); return m ? m.fr : ""; }).filter(Boolean).join(" · ") + " · " + arCount(exN, "exercise")));
       ics.push("BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:بقات 30 دقيقة على الحصة", "END:VALARM");
       ics.push("END:VEVENT");
     });
