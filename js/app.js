@@ -1182,8 +1182,13 @@
   }
 
   function streakWeeks() {
+    /* a week counts only when a set was actually logged in it, not when an
+       entry merely exists from a prefill */
     const have = {};
-    Object.keys(state.logs || {}).forEach((id) => Object.keys(state.logs[id] || {}).forEach((k) => { have[k] = 1; }));
+    Object.keys(state.logs || {}).forEach((id) => {
+      const days = state.logs[id] || {};
+      Object.keys(days).forEach((k) => { if (countedSets((days[k] && days[k].sets) || []).length) have[k] = 1; });
+    });
     const keys = Object.keys(have).sort();
     if (!keys.length) return { cur: 0, best: 0 };
     const weeks = Array.from(new Set(keys.map((k) => dkey(weekStart(new Date(k + "T12:00:00")))))).sort();
