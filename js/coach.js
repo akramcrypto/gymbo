@@ -1047,6 +1047,8 @@
     ".cmsg.me{align-self:flex-end;background:linear-gradient(135deg,rgba(125,57,235,.92),rgba(76,31,174,.92));border-start-end-radius:6px}" +
     ".cmsg ol,.cmsg ul{margin:6px 0;padding-inline-start:17px}" +
     ".cmsg li{margin:3px 0}" +
+    ".cretry{margin-top:9px;display:flex;gap:7px}" +
+    ".cmsg.cerr{border-color:rgba(255,120,120,.35)}" +
     ".csrc{margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.08);font-size:10px;color:var(--muted-2);letter-spacing:.2px}" +
     ".cchips{display:flex;gap:7px;overflow-x:auto;padding:2px 14px 10px;scrollbar-width:none}" +
     ".cchips::-webkit-scrollbar{display:none}" +
@@ -1193,15 +1195,32 @@
       el.log.appendChild(wait);
       scrollDown();
       var clear = function () { if (wait.parentNode) wait.parentNode.removeChild(wait); };
-      return Promise.resolve(ask(text)).then(function (r) {
+      /* nothing may hang forever: 20s and the bubble turns into an error with a retry */
+      var guard = new Promise(function (_, rej) { setTimeout(function () { rej(new Error("coach timeout")); }, 20000); });
+      return Promise.race([Promise.resolve().then(function () { return ask(text); }), guard]).then(function (r) {
         clear();
         reply(r || unknown());
-      }).catch(function () {
+      }).catch(function (err) {
         clear();
-        reply({ html: esc(L("وقع مشكل. عاود المحاولة.", "Something went wrong. Try again.")) });
+        replyError(text, err);
       });
     });
     return chain;
+  }
+  /* a failed answer stays inside the panel and offers a retry: the page never goes down with it */
+  function replyError(q, err) {
+    var d = document.createElement("div");
+    d.className = "cmsg bot cerr";
+    inject(d, esc(L("ما قدرتش نجاوب دابا. عاود المحاولة.", "I couldn't answer just now. Try again.")) +
+      '<div class="cretry"><button type="button" class="cchip" data-retry="1">' + esc(L("عاود", "Retry")) + "</button></div>");
+    el.log.appendChild(d);
+    scrollDown();
+    try { console.warn("coach:", err && err.message ? err.message : err); } catch (e) {}
+    var b = d.querySelector("[data-retry]");
+    if (b) b.addEventListener("click", function () {
+      if (d.parentNode) d.parentNode.removeChild(d);
+      send(q);
+    });
   }
   function open() {
     injectCSS();

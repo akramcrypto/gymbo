@@ -8,6 +8,64 @@
   const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  /* ---------------- crash guard ----------------
+     A JS exception anywhere used to be able to leave a blank page: the shell stayed
+     empty and nothing told him why. This keeps the last errors and, if the screen is
+     blank, draws a recovery card instead of nothing. */
+  const ERRLOG = [];
+  let RECOVERY_SHOWN = false;
+  function recoveryCard(reason) {
+    if (RECOVERY_SHOWN) return;
+    RECOVERY_SHOWN = true;
+    try {
+      const host = document.body;
+      if (!host) return;
+      let box = document.getElementById("crash-card");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "crash-card";
+        box.setAttribute("role", "alert");
+        host.appendChild(box);
+      }
+      box.innerHTML =
+        '<div class="crash-in">' +
+        '<b>وقع مشكل فالتطبيق</b>' +
+        '<p>البيانات ديالك ما ضاعتش. عاود حمّل الصفحة، وإلا حيّد الكاش وعاود.</p>' +
+        (reason ? '<code class="crash-why">' + esc(String(reason).slice(0, 120)) + '</code>' : '') +
+        '<div class="crash-acts">' +
+        '<button type="button" id="crash-reload" class="btn btn-primary btn-sm">عاود حمّل</button>' +
+        '<button type="button" id="crash-reset" class="btn btn-ghost btn-sm">حيّد الكاش</button>' +
+        '</div></div>';
+      document.getElementById("crash-reload").addEventListener("click", () => location.reload());
+      document.getElementById("crash-reset").addEventListener("click", () => {
+        try { if ("caches" in window) caches.keys().then((k) => k.forEach((n) => caches.delete(n))); } catch (e) {}
+        try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then((r) => r.forEach((x) => x.unregister())); } catch (e) {}
+        setTimeout(() => location.reload(), 300);
+      });
+    } catch (e) { /* nothing left to do */ }
+  }
+  function looksBlank() {
+    try {
+      const body = document.body;
+      if (!body) return true;
+      if (document.getElementById("crash-card")) return false;
+      const shell = document.getElementById("shell");
+      const auth = document.getElementById("auth");
+      const shellLive = shell && !shell.hidden && (shell.innerText || "").trim().length > 0;
+      const authLive = auth && !auth.hidden && (auth.innerText || "").trim().length > 0;
+      return !(shellLive || authLive);
+    } catch (e) { return false; }
+  }
+  function noteError(where, err) {
+    const msg = where + ": " + (err && err.message ? err.message : String(err));
+    ERRLOG.push(msg);
+    if (ERRLOG.length > 20) ERRLOG.shift();
+    setTimeout(() => { if (looksBlank()) recoveryCard(msg); }, 900);
+  }
+  window.__gymboErrors = () => ERRLOG.slice();
+  window.addEventListener("error", (e) => noteError("error", e.error || e.message));
+  window.addEventListener("unhandledrejection", (e) => noteError("promise", e.reason));
+
 
   /* ---------------- Arabic counts ----------------
      1 واحد/وحدة، 2 مثنى، 3–10 جمع، 11+ مفرد. العربية ما كتقولش "2 يوم". */
@@ -555,6 +613,20 @@
         || (tab === "schedule" && page === "session");
       t.classList.toggle("active", on);
     });
+    try { renderView(page, arg, view); }
+    catch (err) {
+      noteError("view " + page, err);
+      view.innerHTML = '<div class="empty"><b>ما قدرناش نعرضو هاد الشاشة</b>عاود جرّب، ولا رجع للرئيسية.' +
+        '<div style="display:flex;gap:8px;justify-content:center;margin-top:12px">' +
+        '<a class="btn btn-primary btn-sm" href="#today">الرئيسية</a>' +
+        '<button class="btn btn-ghost btn-sm" type="button" onclick="location.reload()">عاود حمّل</button></div></div>';
+    }
+    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+    bindView();
+  }
+
+  /* one place that draws a page, so one place can catch it failing */
+  function renderView(page, arg, view) {
     if (page === "today") { view.innerHTML = viewToday(); paintExercises(todayIds()); }
     else if (page === "progress") { view.innerHTML = viewProgress(); }
     else if (page === "muscle" && arg) { view.innerHTML = viewMuscle(arg); paintExercises(arg); }
@@ -564,8 +636,6 @@
     else if (page === "music") { CURRENT_PAGE = "music"; view.innerHTML = viewMusic(); afterMusic(); }
     else if (page === "muscles") { view.innerHTML = viewMuscles(); afterFind(); }
     else { view.innerHTML = viewHome(); paintNext(); }
-    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
-    bindView();
   }
 
   /* ---------------- views ---------------- */
@@ -2624,7 +2694,7 @@
     const loadCoach = () => {
       if (window.__gymboCoach) return;
       const sc = document.createElement("script");
-      sc.src = "js/coach.js?v=13";
+      sc.src = "js/coach.js?v=14";
       sc.async = true;
       document.head.appendChild(sc);
     };
