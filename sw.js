@@ -3,7 +3,7 @@
    Static files: cache first, refreshed in the background.
    Pages: cached copy shown at once, network copy fetched behind it, so a new
    deploy lands on the next open instead of leaving him on a stale build. */
-const V = "gymbo-v53";
+const V = "gymbo-v56";
 const CORE = V + "-core";
 const IMG = V + "-img";
 const SHELL = [
@@ -16,9 +16,12 @@ const SHELL = [
 const IMG_MAX = 140;
 
 self.addEventListener("install", (e) => {
+  /* one bad URL must not leave the whole shell uncached */
   e.waitUntil(
     caches.open(CORE)
-      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" }))).catch(() => {}))
+      .then((c) => Promise.all(SHELL.map((u) =>
+        c.add(new Request(u, { cache: "reload" })).catch(() => null)
+      )))
       .then(() => self.skipWaiting())
   );
 });

@@ -1411,7 +1411,7 @@
     </div>` : ""}
     <div class="section-head"><div><h2>التمارين</h2><p>الخط = أعلى وزن وصلتيه فكل حصة · آخر 10 حصص</p></div></div>
     ${top.map((r, i) => `<div class="prow glass">
-      <div class="pname"><b>${esc(exName(r.id))}</b><span><b class="num">${r.pr.bestW} كغ × ${r.pr.bestWReps}</b></span><span class="pmeta">1RM ~<b class="num">${r.pr.e1rm}</b> · ${r.pr.days} حصص</span></div>
+      <div class="pname"><b>${esc(exName(r.id))}</b><span><b class="num">${r.pr.bestW} كغ × ${r.pr.bestWReps}</b></span><span class="pmeta">1RM ${r.pr.e1rm} · ${r.pr.days} حصص</span></div>
       ${chartSVG(exDays(r.id), i)}
     </div>`).join("")}
     <p class="est-note">1RM تقديري (Epley) من الوزن والتكرارات — ماشي تجربة حقيقية. الأرقام كتتحفظ فالتيليفون، وإلا دخلتي بحساب Google كتتزامن.</p>

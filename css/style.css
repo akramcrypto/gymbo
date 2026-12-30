@@ -727,3 +727,7 @@ html[lang="en"] .fr-label{display:none}
 .prow .pname .pmeta{font-size:10px;color:var(--muted-2)}
 .prow .pname span b{color:#fff}
 .pchart{width:104px;height:56px;flex:0 0 104px;direction:ltr}
+
+/* the second line may wrap rather than be cut: nothing in a stat line should ever be hidden */
+.prow .pname .pmeta{white-space:normal;overflow:visible;text-overflow:clip;font-size:10px}
+.prow .pname .pmeta{font-size:10px;letter-spacing:0}
