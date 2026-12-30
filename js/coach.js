@@ -1030,6 +1030,8 @@
     ".coach-btn{color:var(--lime);background:rgba(198,255,51,.09);border:1px solid rgba(198,255,51,.3)}" +
     ".coach-btn:hover{background:rgba(198,255,51,.16);color:var(--lime)}" +
     ".coach-btn .coach-mark{width:20px;height:20px;display:block}" +
+    ".coach-hint{position:fixed;z-index:56;top:74px;inset-inline-start:50%;transform:translateX(50%);background:rgba(198,255,51,.96);color:#0d1200;font-family:inherit;font-size:12.5px;font-weight:800;padding:9px 14px;border-radius:999px;border:0;box-shadow:0 10px 26px -10px rgba(198,255,51,.8);animation:coachHintIn .3s ease}" +
+    "@keyframes coachHintIn{from{opacity:0;transform:translate(50%,-6px)}to{opacity:1;transform:translate(50%,0)}}" +
     ".coach-ico .coach-mark{width:18px;height:18px;display:block}" +
     "#coach{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}" +
     "#coach[hidden]{display:none}" +
@@ -1091,7 +1093,26 @@
       document.body.appendChild(b);
     }
     el.fab = b;
+    /* a one-time label so the lime button does not read as decoration */
+    try {
+      if (!localStorage.getItem("gymbo.coachHint")) {
+        var hint = document.createElement("button");
+        hint.type = "button";
+        hint.className = "coach-hint";
+        hint.id = "coach-hint";
+        hint.textContent = L("سول المدرب", "Ask the coach");
+        hint.addEventListener("click", function () { open(); killHint(); });
+        document.body.appendChild(hint);
+        el.hint = hint;
+        setTimeout(killHint, 9000);
+      }
+    } catch (e) {}
     return b;
+  }
+  function killHint() {
+    try { localStorage.setItem("gymbo.coachHint", "1"); } catch (e) {}
+    if (el.hint && el.hint.parentNode) el.hint.parentNode.removeChild(el.hint);
+    el.hint = null;
   }
   function inject(el, html) {
     if (UI_EN !== MSG_EN && ARABIC.test(html)) {
@@ -1225,6 +1246,7 @@
   function open() {
     injectCSS();
     buildPanel();
+    killHint();
     el.wrap.hidden = false;
     document.body.style.overflow = "hidden";
     if (!el.log.childNodes.length) {

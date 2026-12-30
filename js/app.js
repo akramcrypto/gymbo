@@ -2694,7 +2694,7 @@
     const loadCoach = () => {
       if (window.__gymboCoach) return;
       const sc = document.createElement("script");
-      sc.src = "js/coach.js?v=14";
+      sc.src = "js/coach.js?v=15";
       sc.async = true;
       document.head.appendChild(sc);
     };

@@ -94,6 +94,17 @@
     [/^(\d+) سيري$/, function (m) { return m[1] + " sets"; }],
     [/^2 سيري$/, function () { return "2 sets"; }],
     [/^سيري واحد$/, function () { return "1 set"; }],
+    [/^(\d+) تمرين متوفر$/, function (m) { return m[1] + " exercises available"; }],
+    [/^تمرين واحد متوفر$/, function () { return "1 exercise available"; }],
+    [/^(\d+) حصص فالأسبوع$/, function (m) { return m[1] + " sessions a week"; }],
+    [/^(\d+(?:\.\d+)?) كغ × (\d+)$/, function (m) { return m[1] + " kg × " + m[2]; }],
+    [/^(\d+(?:\.\d+)?) كغ$/, function (m) { return m[1] + " kg"; }],
+    [/^سجّل المجموعة (\d+) كاملة$/, function (m) { return "Mark set " + m[1] + " done"; }],
+    [/^حيد المجموعة (\d+)$/, function (m) { return "Remove set " + m[1]; }],
+    [/^الوزن ديال المجموعة (\d+)$/, function (m) { return "Weight for set " + m[1]; }],
+    [/^التكرارات ديال المجموعة (\d+)$/, function (m) { return "Reps for set " + m[1]; }],
+    [/^(\d+) أسبوع متتالي$/, function (m) { return m[1] + "-week streak"; }],
+    [/^(\d+) أسابيع متتالية$/, function (m) { return m[1] + "-week streak"; }],
     [/^(.+) · (.+)$/, function (m) { var a = tr(m[1]), b = tr(m[2]); return a === b ? a : a + " · " + b; }]
   ];
 
