@@ -997,7 +997,15 @@
   const setVol = (s) => (parseFloat(s.w) || 0) * (parseFloat(s.r) || 0);
   /* a set counts once he ticks it, or types numbers himself. Values copied from
      last time are only a suggestion until he touches them. */
-  const countedSet = (x) => !!x.done || (!x.pre && ((parseFloat(x.w) || 0) > 0 || (parseFloat(x.r) || 0) > 0));
+  const W_MAX = 500, R_MAX = 100;
+  /* reps are what makes a set real: a ticked row with 0 reps is not a logged set */
+  const countedSet = (x) => (parseFloat(x.r) || 0) > 0 && (!!x.done || (!x.pre && ((parseFloat(x.w) || 0) > 0 || (parseFloat(x.r) || 0) > 0)));
+  const clampNum = (v, max) => {
+    const n = parseFloat(v);
+    if (!isFinite(n)) return "";
+    return String(Math.max(0, Math.min(max, n)));
+  };
+  const kiloText = (n) => { const v = Math.round(Number(n) || 0); return v >= 10000 ? Math.round(v / 1000) + " ألف" : v; };
   const countedSets = (sets) => (sets || []).filter(countedSet);
   const entryVol = (sets) => (sets || []).reduce((a, s) => a + setVol(s), 0);
   function logDelta(id) {
@@ -1018,12 +1026,20 @@
     const head = done.slice(0, 3).map((s) => (s.w || "—") + "×" + (s.r || "—")).join(" · ");
     return "آخر مرة " + dayLabel(prev.date) + ": " + head + (done.length > 3 ? " +" + (done.length - 3) : "");
   }
+  function paintPR(card, id) {
+    const prEl = card.querySelector("[data-pr]");
+    if (!prEl) return;
+    const pr = exPR(id);
+    prEl.innerHTML = pr && pr.bestW
+      ? `<span class="pr-badge">PR</span><span class="num">${pr.bestW} كغ × ${pr.bestWReps}</span><span class="muted num">1RM ~${pr.e1rm} كغ</span><span class="muted">· ${arSessionsLogged(pr.days)}</span>`
+      : `<span class="muted">أول مرة — أول سيري كتسجل غادي يبان هنا الرقم القياسي.</span>`;
+  }
   function paintLog(card, id) {
     const entry = entryFor(id);
     const rows = entry.sets.map((s, i) => `<div class="set-row">
         <span class="set-n">${i + 1}</span>
-        <label class="set-f"><span>كغ</span><input type="number" inputmode="decimal" min="0" step="0.5" value="${esc(s.w)}" data-w data-i="${i}" aria-label="الوزن ديال المجموعة ${i + 1}"></label>
-        <label class="set-f"><span>تكرار</span><input type="number" inputmode="numeric" min="0" step="1" value="${esc(s.r)}" data-r data-i="${i}" aria-label="التكرارات ديال المجموعة ${i + 1}"></label>
+        <label class="set-f"><span>كغ</span><input type="number" inputmode="decimal" min="0" step="0.5" value="${esc(s.w)}" data-w data-i="${i}" max="500" aria-label="الوزن ديال المجموعة ${i + 1}"></label>
+        <label class="set-f"><span>تكرار</span><input type="number" inputmode="numeric" min="0" step="1" value="${esc(s.r)}" data-r data-i="${i}" max="100" aria-label="التكرارات ديال المجموعة ${i + 1}"></label>
         <button class="set-done ${s.done ? "on" : ""}" type="button" data-done data-i="${i}" aria-pressed="${s.done ? "true" : "false"}" aria-label="سجّل المجموعة ${i + 1} كاملة"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4.5 4.5L19 7"/></svg></button>
         ${entry.sets.length > 1 ? `<button class="set-x" type="button" data-delset data-i="${i}" aria-label="حيد المجموعة ${i + 1}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ""}
       </div>`).join("");
@@ -1031,13 +1047,7 @@
     if (box) box.innerHTML = rows;
     const lastEl = card.querySelector("[data-last]");
     if (lastEl) lastEl.textContent = logLastText(id);
-    const prEl = card.querySelector("[data-pr]");
-    if (prEl) {
-      const pr = exPR(id);
-      prEl.innerHTML = pr && pr.bestW
-        ? `<span class="pr-badge">PR</span><span class="num">${pr.bestW} كغ × ${pr.bestWReps}</span><span class="muted num">1RM ~${pr.e1rm} كغ</span><span class="muted">· ${arSessionsLogged(pr.days)}</span>`
-        : `<span class="muted">أول مرة — أول سيري كتسجل غادي يبان هنا الرقم القياسي.</span>`;
-    }
+    paintPR(card, id);
     const dEl = card.querySelector("[data-delta]");
     if (dEl) dEl.textContent = logDelta(id);
   }
@@ -1054,13 +1064,19 @@
       const i = parseInt(inp.getAttribute("data-i"), 10) || 0;
       const entry = entryFor(id);
       if (!entry.sets[i]) return;
-      if (inp.hasAttribute("data-w")) entry.sets[i].w = inp.value;
-      else entry.sets[i].r = inp.value;
+      const capped = clampNum(inp.value, inp.hasAttribute("data-w") ? W_MAX : R_MAX);
+      if (capped !== inp.value) {
+        inp.value = capped;
+        toast(inp.hasAttribute("data-w") ? "أقصى وزن " + W_MAX + " كغ" : "أقصى تكرار " + R_MAX);
+      }
+      if (inp.hasAttribute("data-w")) entry.sets[i].w = capped;
+      else entry.sets[i].r = capped;
       delete entry.sets[i].pre;
       entry.t = Date.now();
       save();
       const dEl = card.querySelector("[data-delta]");
       if (dEl) dEl.textContent = logDelta(id);
+      paintPR(card, id);
       refreshTodayStats();
     });
     list.addEventListener("change", (e) => {
@@ -1126,6 +1142,8 @@
   const e1rm = (w, r) => (r > 0 ? w * (1 + r / 30) : 0);
   const round1 = (n) => Math.round(n * 10) / 10;
   const weeksAr = (n) => (n === 1 ? "أسبوع" : n === 2 ? "أسبوعين" : n >= 3 && n <= 10 ? n + " أسابيع" : n + " أسبوع");
+  /* the whole phrase, so the adjective agrees: أسبوع متتالي / أسبوعين متتاليين / أسابيع متتالية */
+  const weeksStreak = (n) => (n === 1 ? "أسبوع متتالي" : n === 2 ? "أسبوعين متتاليين" : n >= 3 && n <= 10 ? n + " أسابيع متتالية" : n + " أسبوع متتالي");
 
   /* every day he actually put numbers in for one exercise */
   function exDays(id) {
@@ -1262,8 +1280,9 @@
       <line x1="10" y1="${PAD_T}" x2="${W - 4}" y2="${PAD_T}" stroke="rgba(255,255,255,.12)" stroke-width="1" stroke-dasharray="2 3"></line>
       <line x1="10" y1="${PAD_T + plot}" x2="${W - 4}" y2="${PAD_T + plot}" stroke="rgba(255,255,255,.22)" stroke-width="1"></line>
       <text x="10" y="${PAD_T - 3}" class="pchart-y">${nice}</text>
-      <text x="10" y="${H - 2}" class="pchart-x">${dayLabel(first.date)}</text>
-      <text x="${W - 4}" y="${H - 2}" class="pchart-x" text-anchor="end">${dayLabel(last.date)}</text>
+      ${first.date === last.date
+        ? `<text x="${W / 2}" y="${H - 2}" class="pchart-x" text-anchor="middle">${dayLabel(first.date)}</text>`
+        : `<text x="10" y="${H - 2}" class="pchart-x">${dayLabel(first.date)}</text><text x="${W - 4}" y="${H - 2}" class="pchart-x" text-anchor="end">${dayLabel(last.date)}</text>`}
       ${bars}
     </svg>`;
   }
@@ -1298,7 +1317,7 @@
       pills[0].textContent = done.sets ? arCount(done.sets, "set") + " اليوم" : "ما سجلتي والو اليوم";
       pills[0].classList.toggle("green", !!done.sets);
     }
-    if (pills[1]) pills[1].textContent = done.vol + " كغ";
+    if (pills[1]) pills[1].textContent = kiloText(done.vol) + " كغ";
   }
   const flameSVG = () => `<svg class="flame" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2.6 3 1 4.6 1 4.6S15 6.6 16 5c1.6 2.4 2.5 4.6 2.5 6.6A6.5 6.5 0 0 1 12 18a6.5 6.5 0 0 1-6.5-6.4C5.5 8.4 7.6 5.4 12 3z"/></svg>`
   function elapsedText(t) {
@@ -1350,12 +1369,12 @@
       <button class="btn btn-primary today-start" type="button" data-start="${esc(s.id)}">${running ? "كمّل الحصة" : "بدا الحصة"}</button>
       <div class="today-sub">
         <span class="pill ${done.sets ? "green" : ""}">${done.sets ? arCount(done.sets, "set") + " اليوم" : "ما سجلتي والو اليوم"}</span>
-        <span class="pill num">${done.vol} كغ</span>
+        <span class="pill num">${kiloText(done.vol)} كغ</span>
         <a class="pill" href="#progress">التقدم</a>
       </div>
       ${s.example ? `<p class="ex-note">هاذي حصة مثال من التطبيق، ماشي جدولك. <a href="#schedule">بدّلها بالوقت والعضلة ديالك</a>.</p>` : ""}
     </section>
-    ${st.cur ? `<p class="streak">${flameSVG()} ${weeksAr(st.cur)} متتالية</p>` : ""}
+    ${st.cur ? `<p class="streak">${flameSVG()} ${weeksStreak(st.cur)}</p>` : ""}
     ${activeBar(s.id)}
     <div class="section-head"><div><h2>تمارين اليوم</h2><p>${esc(frs)}</p></div><a class="pill green" href="#session/${esc(s.id)}">تفاصيل</a></div>
     <div class="machines" id="ex-list"><div class="ex-skel">كنحمّلو التمارين…</div></div>
@@ -1396,7 +1415,7 @@
     openSheet("الحصة تسالت", `
       <div class="prgrid">
         <div class="prcard glass"><b class="num">${sets}</b><span>سيري</span></div>
-        <div class="prcard glass"><b class="num">${vol}</b><span>كغ مجموع</span></div>
+        <div class="prcard glass"><b class="num">${kiloText(vol)}</b><span>كغ مجموع</span></div>
         <div class="prcard glass"><b class="num">${prs}</b><span>${prs === 1 ? "رقم قياسي" : "أرقام قياسية"}</span></div>
         <div class="prcard glass"><b class="num">${minutes || "—"}</b><span>دقيقة</span></div>
       </div>
@@ -1426,7 +1445,7 @@
     <div class="stats">
       <div class="stat glass"><b class="num">${tot.days}</b><span>أيام هاد الأسبوع</span></div>
       <div class="stat glass"><b class="num">${tot.sets}</b><span>سيري هاد الأسبوع</span></div>
-      <div class="stat glass"><b class="num">${tot.vol}</b><span>كغ مجموع</span></div>
+      <div class="stat glass"><b class="num">${kiloText(tot.vol)}</b><span>كغ مجموع</span></div>
     </div>`;
     if (!rows.length) {
       return head + `
@@ -1441,7 +1460,7 @@
     </div>` : ""}
     <div class="section-head"><div><h2>التمارين</h2><p>الخط = أعلى وزن وصلتيه فكل حصة · آخر 10 حصص</p></div></div>
     ${top.map((r, i) => `<div class="prow glass">
-      <div class="pname"><b>${esc(exName(r.id))}</b><span><b class="num">${r.pr.bestW} كغ × ${r.pr.bestWReps}</b></span><span class="pmeta">1RM ${r.pr.e1rm} · ${r.pr.days} حصص</span></div>
+      <div class="pname"><b>${esc(exName(r.id))}</b><span><b class="num">${r.pr.bestW} كغ × ${r.pr.bestWReps}</b></span><span class="pmeta">1RM ${r.pr.e1rm} · ${arCount(r.pr.days, "session")}</span></div>
       ${chartSVG(exDays(r.id), i)}
     </div>`).join("")}
     <p class="est-note">1RM تقديري (Epley) من الوزن والتكرارات — ماشي تجربة حقيقية. الأرقام كتتحفظ فالتيليفون، وإلا دخلتي بحساب Google كتتزامن.</p>
@@ -1726,6 +1745,10 @@
     save();
     if (!isFinite(t) || t <= 0) {
       box.innerHTML = '<p class="plate-hint">دخّل الوزن المطلوب وغادي نحسب ليك الپلاكات.</p>';
+      return;
+    }
+    if (t > 500) {
+      box.innerHTML = '<p class="plate-warn">' + t + ' كغ ماشي وزن حقيقي. أقصى وزن فهاد الحاسبة 500 كغ.</p>';
       return;
     }
     const r = plateMath(t, bar);
