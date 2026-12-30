@@ -3,7 +3,7 @@
    Static files: cache first, refreshed in the background.
    Pages: cached copy shown at once, network copy fetched behind it, so a new
    deploy lands on the next open instead of leaving him on a stale build. */
-const V = "gymbo-v67";
+const V = "gymbo-v68";
 const CORE = V + "-core";
 const IMG = V + "-img";
 const SHELL = [
