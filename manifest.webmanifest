@@ -4,7 +4,7 @@
   "description": "العضلات، الماكينات، التقنيات، الماكلة، الموسيقى، وتنبيه الحصص.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./",
+  "start_url": "./?src=pwa",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
@@ -28,6 +28,41 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "prefer_related_applications": false,
+  "categories": [
+    "health",
+    "fitness",
+    "sports"
+  ],
+  "shortcuts": [
+    {
+      "name": "حصة اليوم",
+      "short_name": "اليوم",
+      "url": "./#today",
+      "icons": [
+        {
+          "src": "assets/img/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "العضلات",
+      "short_name": "العضلات",
+      "url": "./#muscles",
+      "icons": [
+        {
+          "src": "assets/img/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

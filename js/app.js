@@ -240,6 +240,7 @@
       toast("هاد المتصفح ما كيدعمش التذكيرات فاش التطبيق مسدود.");
       return false;
     }
+    if (!fbDb && fbConfigured() && state.profile && state.profile.uid && !state.local) await initFirebase();
     if (!fbDb) {
       toast("خاصك تدخل بحساب Google باش نقدرو نصيفطو التذكير.");
       return false;
@@ -370,8 +371,17 @@
 
   async function googleSignIn() {
     if (!fbReady) {
-      toast("Google ما مفعّلش فهاد النسخة. كمّل محلياً.");
-      return;
+      const gb = $("#btn-google");
+      if (gb) { gb.disabled = true; gb.style.opacity = ".6"; }
+      authNote("كنوصلو بـGoogle…");
+      const ok = await initFirebase();
+      if (gb) { gb.disabled = false; gb.style.opacity = ""; }
+      if (!ok) {
+        toast("Google ما مفعّلش فهاد النسخة. كمّل محلياً.");
+        authNote("Google ما قدرناش نحمّلوه دابا. كمّل بلا حساب — كلشي كيتسجل فهاد التيليفون.");
+        return;
+      }
+      authNote("الحساب كيحفظ سميتك وتفضيلاتك. بلا حساب، كلشي كيبقى فهاد التيليفون.");
     }
     let authMod;
     try {
@@ -510,6 +520,8 @@
     // countdown refresh on home
     const ring = $("#next-count");
     if (ring) paintNext(true);
+    const clk = $("#active-clock");
+    if (clk && state.active) clk.textContent = elapsedText(state.active.start);
   }
 
   /* ---------------- router ---------------- */
@@ -519,11 +531,24 @@
     if (!state.profile) { showAuth(); return; }
     $("#auth").hidden = true;
     $("#shell").hidden = false;
-    const hash = (location.hash || "#home").replace(/^#/, "");
+    /* opening the app lands on today's session: one screen, one start button */
+    if (!location.hash || location.hash === "#") {
+      try { history.replaceState(null, "", location.pathname + location.search + "#today"); } catch (e) {}
+    }
+    const hash = (location.hash || "#today").replace(/^#/, "");
     const [page, arg] = hash.split("/");
     const view = $("#view");
-    $$(".tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === page || (page === "muscle" && t.getAttribute("data-tab") === "muscles") || (page === "session" && t.getAttribute("data-tab") === "schedule")));
-    if (page === "muscle" && arg) { view.innerHTML = viewMuscle(arg); paintExercises(arg); }
+    $$(".tab").forEach((t) => {
+      const tab = t.getAttribute("data-tab");
+      const on = tab === page
+        || (tab === "today" && (page === "today" || page === "home" || page === "progress"))
+        || (tab === "muscles" && page === "muscle")
+        || (tab === "schedule" && page === "session");
+      t.classList.toggle("active", on);
+    });
+    if (page === "today") { view.innerHTML = viewToday(); paintExercises(todayIds()); }
+    else if (page === "progress") { view.innerHTML = viewProgress(); }
+    else if (page === "muscle" && arg) { view.innerHTML = viewMuscle(arg); paintExercises(arg); }
     else if (page === "session" && arg) { view.innerHTML = viewSession(arg); paintExercises(sessionMuscles(sessionById(arg))); }
     else if (page === "schedule") { view.innerHTML = viewSchedule(); }
     else if (page === "food") { view.innerHTML = viewFood(); }
@@ -550,10 +575,11 @@
     const todayCount = state.sessions.filter((s) => s.day === todayIdx).length;
     const machineCount = CAT.total ? String(CAT.total) : "—";
     const conn = navigator.connection || {};
-    const lightNet = conn.saveData === true || /(^|-)(2g|3g)$/.test(conn.effectiveType || "") || /[?&]slownet=1/.test(location.search);
+    const small = window.matchMedia("(max-width: 899px)").matches;
+    const lightNet = small || conn.saveData === true || /(^|-)(2g|3g)$/.test(conn.effectiveType || "") || /[?&]slownet=1/.test(location.search);
     return `
     <section class="hero">
-      ${lightNet ? `<img class="hero-vid hero-poster" src="assets/img/hero.jpg?v=2" alt="" decoding="async">` : `<video class="hero-vid" src="assets/video/hero.mp4" autoplay muted loop playsinline preload="metadata" poster="assets/img/hero.jpg?v=2"></video>`}
+      ${lightNet ? `<img class="hero-vid hero-poster" src="assets/img/hero-800.webp?v=2" width="800" height="533" alt="" decoding="async" fetchpriority="high">` : `<video class="hero-vid" src="assets/video/hero.mp4" autoplay muted loop playsinline preload="metadata" poster="assets/img/hero-800.webp?v=2" width="800" height="533"></video>`}
       <div class="hero-inner">
         <span class="eyebrow">gymbo</span>
         <h1>${esc(greeting())}${firstName ? ` <em>${esc(firstName)}</em>` : ""}</h1>
@@ -627,7 +653,7 @@
 
   function muscleCard(m) {
     return `<a class="muscle" href="#muscle/${m.id}">
-      <img src="${m.img}" alt="${esc(m.ar)}" loading="lazy">
+      <img src="${m.img}" alt="${esc(m.ar)}" width="${m.imgW || 400}" height="${m.imgH || 500}" loading="lazy" decoding="async">
       <div class="muscle-body">
         <div class="fr">${esc(m.fr)}</div>
         <h3>${esc(m.ar)}</h3>
@@ -944,17 +970,26 @@
       const prev = prevEntry(id);
       const n = prev && prev.sets.length ? prev.sets.length : 3;
       m[k] = {
-        sets: Array.from({ length: n }, (_, i) => ({
-          w: prev && prev.sets[i] ? String(prev.sets[i].w || "") : "",
-          r: prev && prev.sets[i] ? String(prev.sets[i].r || "") : "",
-          done: false
-        })),
+        sets: Array.from({ length: n }, (_, i) => {
+          const src = prev && prev.sets[i];
+          const set = {
+            w: src ? String(src.w || "") : "",
+            r: src ? String(src.r || "") : "",
+            done: false
+          };
+          if (src && (set.w || set.r)) set.pre = 1;
+          return set;
+        }),
         t: Date.now()
       };
     }
     return m[k];
   }
   const setVol = (s) => (parseFloat(s.w) || 0) * (parseFloat(s.r) || 0);
+  /* a set counts once he ticks it, or types numbers himself. Values copied from
+     last time are only a suggestion until he touches them. */
+  const countedSet = (x) => !!x.done || (!x.pre && ((parseFloat(x.w) || 0) > 0 || (parseFloat(x.r) || 0) > 0));
+  const countedSets = (sets) => (sets || []).filter(countedSet);
   const entryVol = (sets) => (sets || []).reduce((a, s) => a + setVol(s), 0);
   function logDelta(id) {
     const today = entryFor(id);
@@ -986,6 +1021,13 @@
     if (box) box.innerHTML = rows;
     const lastEl = card.querySelector("[data-last]");
     if (lastEl) lastEl.textContent = logLastText(id);
+    const prEl = card.querySelector("[data-pr]");
+    if (prEl) {
+      const pr = exPR(id);
+      prEl.innerHTML = pr && pr.bestW
+        ? `<span class="pr-badge">PR</span><span class="num">${pr.bestW} كغ × ${pr.bestWReps}</span><span class="muted num">1RM ~${pr.e1rm} كغ</span><span class="muted">· ${arSessionsLogged(pr.days)}</span>`
+        : `<span class="muted">أول مرة — أول سيري كتسجل غادي يبان هنا الرقم القياسي.</span>`;
+    }
     const dEl = card.querySelector("[data-delta]");
     if (dEl) dEl.textContent = logDelta(id);
   }
@@ -1004,10 +1046,12 @@
       if (!entry.sets[i]) return;
       if (inp.hasAttribute("data-w")) entry.sets[i].w = inp.value;
       else entry.sets[i].r = inp.value;
+      delete entry.sets[i].pre;
       entry.t = Date.now();
       save();
       const dEl = card.querySelector("[data-delta]");
       if (dEl) dEl.textContent = logDelta(id);
+      refreshTodayStats();
     });
     list.addEventListener("change", (e) => {
       const sel = e.target.closest("[data-rest-sel]");
@@ -1039,12 +1083,330 @@
         const entry = entryFor(id);
         if (!entry.sets[i]) return;
         entry.sets[i].done = !entry.sets[i].done;
+        delete entry.sets[i].pre;
         entry.t = Date.now();
         save();
         paintLog(card, id);
-        if (entry.sets[i].done) startRest(id);
+        if (entry.sets[i].done) {
+          const beat = newRecord(id);
+          if (beat) toast("رقم قياسي جديد 💪 " + beat);
+          refreshTodayStats();
+          startRest(id);
+        }
       }
     });
+  }
+
+  /* ---------------- progress: history, records, streak ---------------- */
+  const e1rm = (w, r) => (r > 0 ? w * (1 + r / 30) : 0);
+  const round1 = (n) => Math.round(n * 10) / 10;
+  const weeksAr = (n) => (n === 1 ? "أسبوع" : n === 2 ? "أسبوعين" : n >= 3 && n <= 10 ? n + " أسابيع" : n + " أسبوع");
+
+  /* every day he actually put numbers in for one exercise */
+  function exDays(id) {
+    const m = (state.logs && state.logs[id]) || {};
+    const out = [];
+    Object.keys(m).sort().forEach((k) => {
+      const sets = (m[k] && m[k].sets) || [];
+      const used = countedSets(sets);
+      if (!used.length) return;
+      let topW = 0, reps = 0, best1 = 0;
+      used.forEach((x) => {
+        const w = parseFloat(x.w) || 0, r = parseFloat(x.r) || 0;
+        if (w > topW || (w === topW && r > reps)) { topW = w; reps = r; }
+        best1 = Math.max(best1, e1rm(w, r));
+      });
+      out.push({ date: k, sets: used.length, vol: Math.round(entryVol(used)), topW: topW, reps: reps, e1rm: round1(best1) });
+    });
+    return out;
+  }
+
+  function exPR(id) {
+    const days = exDays(id);
+    if (!days.length) return null;
+    let bestW = 0, bestWReps = 0, best1 = 0, bestVol = 0;
+    days.forEach((d) => {
+      if (d.topW > bestW) { bestW = d.topW; bestWReps = d.reps; }
+      if (d.e1rm > best1) best1 = d.e1rm;
+      if (d.vol > bestVol) bestVol = d.vol;
+    });
+    return { days: days.length, bestW: bestW, bestWReps: bestWReps, e1rm: best1, bestVol: bestVol, last: days[days.length - 1] };
+  }
+
+  /* records from the days before today, so today's entry can be compared to them */
+  function prBefore(id) {
+    const k = todayKey();
+    const days = exDays(id).filter((d) => d.date < k);
+    if (!days.length) return null;
+    let bestW = 0, bestWReps = 0, best1 = 0;
+    days.forEach((d) => {
+      if (d.topW > bestW) { bestW = d.topW; bestWReps = d.reps; }
+      best1 = Math.max(best1, d.e1rm);
+    });
+    return { bestW: bestW, bestWReps: bestWReps, e1rm: best1 };
+  }
+
+  /* a set just went in: did today beat everything before it? */
+  function newRecord(id) {
+    const before = prBefore(id);
+    const today = exDays(id).filter((d) => d.date === todayKey())[0];
+    if (!today || !before) return "";
+    if (before.bestW && today.topW > before.bestW) return today.topW + " كغ (كان " + before.bestW + " كغ)";
+    if (before.e1rm && today.e1rm > before.e1rm + 0.4) return "1RM ~" + today.e1rm + " كغ (كان ~" + before.e1rm + " كغ)";
+    return "";
+  }
+
+  const weekStart = (d) => {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));   /* Monday first */
+    return x;
+  };
+  const dkey = (d) => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+
+  function progressTotals() {
+    const wk = dkey(weekStart(new Date()));
+    let sets = 0, vol = 0;
+    const days = {};
+    Object.keys(state.logs || {}).forEach((id) => {
+      const m = state.logs[id] || {};
+      Object.keys(m).forEach((k) => {
+        if (k < wk) return;
+        const used = countedSets((m[k] && m[k].sets) || []);
+        if (!used.length) return;
+        sets += used.length;
+        vol += entryVol(used);
+        days[k] = 1;
+      });
+    });
+    return { sets: sets, vol: Math.round(vol), days: Object.keys(days).length };
+  }
+
+  function streakWeeks() {
+    const have = {};
+    Object.keys(state.logs || {}).forEach((id) => Object.keys(state.logs[id] || {}).forEach((k) => { have[k] = 1; }));
+    const keys = Object.keys(have).sort();
+    if (!keys.length) return { cur: 0, best: 0 };
+    const weeks = Array.from(new Set(keys.map((k) => dkey(weekStart(new Date(k + "T12:00:00")))))).sort();
+    const gap = (a, b) => new Date(b + "T12:00:00") - new Date(a + "T12:00:00");
+    let best = 1, run = 1;
+    for (let i = 1; i < weeks.length; i++) {
+      run = gap(weeks[i - 1], weeks[i]) === 7 * 86400000 ? run + 1 : 1;
+      if (run > best) best = run;
+    }
+    const thisW = dkey(weekStart(new Date()));
+    const lastW = dkey(weekStart(new Date(Date.now() - 7 * 86400000)));
+    let anchor = weeks.indexOf(thisW) > -1 ? weeks.indexOf(thisW) : weeks.indexOf(lastW);
+    let cur = 0;
+    if (anchor > -1) {
+      cur = 1;
+      for (let i = anchor; i > 0; i--) { if (gap(weeks[i - 1], weeks[i]) === 7 * 86400000) cur++; else break; }
+    }
+    return { cur: cur, best: best };
+  }
+
+  function exName(id) {
+    const lists = CAT.byMuscle || {};
+    for (const m in lists) {
+      const arr = lists[m] || [];
+      for (let i = 0; i < arr.length; i++) if (arr[i][0] === id) return arr[i][1];
+    }
+    return id;
+  }
+
+  function chartSVG(days, n) {
+    const list = days.slice(-10);
+    if (!list.length) return "";
+    const W = 100, H = 44;
+    const max = Math.max.apply(null, list.map((d) => d.topW)) || 1;
+    const bw = W / list.length;
+    const bars = list.map((d, i) => {
+      const bh = Math.max(2, Math.round((d.topW / max) * (H - 18)));
+      return `<rect x="${(i * bw + bw * 0.2).toFixed(1)}" y="${H - 14 - bh}" width="${(bw * 0.6).toFixed(1)}" height="${bh}" rx="1.5" fill="url(#pg${n})"></rect>`;
+    }).join("");
+    return `<svg class="pchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="pg${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6ff33"></stop><stop offset="1" stop-color="#7d39eb"></stop></linearGradient></defs>
+      ${bars}
+      <text x="0" y="${H - 2}" class="pchart-x">${dayLabel(list[0].date)}</text>
+      <text x="${W}" y="${H - 2}" class="pchart-x" text-anchor="end">${dayLabel(list[list.length - 1].date)}</text>
+    </svg>`;
+  }
+
+  /* ---------------- today ---------------- */
+  function todaySessions() {
+    const d = new Date().getDay();
+    return state.sessions.filter((s) => s.day === d).sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  }
+  function todayIds() {
+    const out = [];
+    todaySessions().forEach((s) => sessionMuscles(s).forEach((m) => { if (out.indexOf(m) < 0) out.push(m); }));
+    return out;
+  }
+  function todayLogged() {
+    const k = todayKey();
+    let sets = 0, vol = 0;
+    Object.keys(state.logs || {}).forEach((id) => {
+      const e = (state.logs[id] || {})[k];
+      if (!e) return;
+      const used = countedSets(e.sets);
+      sets += used.length;
+      vol += entryVol(used);
+    });
+    return { sets: sets, vol: Math.round(vol) };
+  }
+  function refreshTodayStats() {
+    const done = todayLogged();
+    const pills = $$(".today-sub .pill");
+    if (!pills.length) return;
+    if (pills[0]) {
+      pills[0].textContent = done.sets ? arCount(done.sets, "set") + " اليوم" : "ما سجلتي والو اليوم";
+      pills[0].classList.toggle("green", !!done.sets);
+    }
+    if (pills[1]) pills[1].textContent = done.vol + " كغ";
+  }
+  function elapsedText(t) {
+    const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function activeBar(sid) {
+    if (!state.active || state.active.sid !== sid) return "";
+    return `<div class="activebar glass" id="active-bar">
+      <span class="dot" aria-hidden="true"></span><b>الحصة جارية</b>
+      <span class="num" id="active-clock">${elapsedText(state.active.start)}</span>
+      <button class="btn btn-ghost btn-sm" type="button" data-finish="${esc(sid)}">سالا</button>
+    </div>`;
+  }
+
+  function viewToday() {
+    const list = todaySessions();
+    const ids = todayIds();
+    const done = todayLogged();
+    const st = streakWeeks();
+    if (!list.length) {
+      return `
+      <section class="today-hero glass">
+        <span class="eyebrow">اليوم · ${esc(D.days[new Date().getDay()])}</span>
+        <h1>ما عندكش حصة اليوم</h1>
+        <p>الجدول ديالك ما فيهش حصة لليوم. زيد حصة، ولا اختار عضلة وبدا.</p>
+        <div class="today-sub">
+          <a class="btn btn-ghost btn-sm" href="#schedule">الجدول</a>
+          <a class="btn btn-ghost btn-sm" href="#muscles">العضلات</a>
+        </div>
+      </section>
+      ${nextCard()}
+      <div class="stats">
+        <a class="stat glass" href="#progress" style="text-decoration:none;color:inherit"><b class="num">${done.sets}</b><span>سيري اليوم</span></a>
+        <div class="stat glass"><b class="num">${st.cur}</b><span>أسابيع متتالية</span></div>
+        <div class="stat glass"><b class="num">${progressTotals().days}</b><span>أيام هاد الأسبوع</span></div>
+      </div>
+      ${footerNote()}`;
+    }
+    const s = list[0];
+    const title = list.map(sessionTitle).join(" + ");
+    const frs = ids.map((mid) => { const m = muscleById(mid); return m ? m.fr : ""; }).filter(Boolean).join(" · ");
+    const running = !!(state.active && state.active.sid === s.id);
+    return `
+    <section class="today-hero glass">
+      <span class="eyebrow">اليوم · ${esc(D.days[new Date().getDay()])} · <span class="num">${esc(s.time)}</span></span>
+      <h1>${esc(title)}</h1>
+      <p>${esc(frs)}</p>
+      <button class="btn btn-primary today-start" type="button" data-start="${esc(s.id)}">${running ? "كمّل الحصة" : "بدا الحصة"}</button>
+      <div class="today-sub">
+        <span class="pill ${done.sets ? "green" : ""}">${done.sets ? arCount(done.sets, "set") + " اليوم" : "ما سجلتي والو اليوم"}</span>
+        <span class="pill num">${done.vol} كغ</span>
+        <a class="pill" href="#progress">التقدم</a>
+      </div>
+    </section>
+    ${st.cur ? `<p class="streak">🔥 ${weeksAr(st.cur)} متتالية</p>` : ""}
+    ${activeBar(s.id)}
+    <div class="section-head"><div><h2>تمارين اليوم</h2><p>${esc(frs)}</p></div><a class="pill green" href="#session/${esc(s.id)}">تفاصيل</a></div>
+    <div class="machines" id="ex-list"><div class="ex-skel">كنحمّلو التمارين…</div></div>
+    ${list.length > 1 ? `<p style="color:var(--muted-2);font-size:11.5px;margin:14px 4px">عندك ${arCount(list.length, "session")} اليوم — هادي أول وحدة.</p>` : ""}
+    ${footerNote()}`;
+  }
+
+  function startSession(sid) {
+    state.active = { sid: sid, start: Date.now() };
+    save();
+    route();
+    setTimeout(() => {
+      const el = $("#ex-list");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      const first = $("#ex-list .machine-head");
+      if (first && first.getAttribute("aria-expanded") !== "true") first.click();
+    }, 90);
+  }
+
+  function finishSession(sid) {
+    const s = sessionById(sid);
+    const ids = s ? sessionMuscles(s) : [];
+    const k = todayKey();
+    let sets = 0, vol = 0, prs = 0;
+    const minutes = state.active && state.active.start ? Math.max(1, Math.round((Date.now() - state.active.start) / 60000)) : 0;
+    ids.forEach((mid) => (CAT.byMuscle[mid] || []).forEach((x) => {
+      const e = (state.logs[x[0]] || {})[k];
+      if (!e) return;
+      const used = countedSets(e.sets);
+      if (!used.length) return;
+      sets += used.length;
+      vol += entryVol(used);
+      if (newRecord(x[0])) prs++;
+    }));
+    state.active = null;
+    save();
+    route();
+    openSheet("الحصة تسالت 💪", `
+      <div class="prgrid">
+        <div class="prcard glass"><b class="num">${sets}</b><span>سيري</span></div>
+        <div class="prcard glass"><b class="num">${vol}</b><span>كغ مجموع</span></div>
+        <div class="prcard glass"><b class="num">${prs}</b><span>${prs === 1 ? "رقم قياسي" : "أرقام قياسية"}</span></div>
+        <div class="prcard glass"><b class="num">${minutes || "—"}</b><span>دقيقة</span></div>
+      </div>
+      <p class="est-note">كلشي تسجل. الأرقام القياسية كتبان فصفحة التقدم.</p>
+      <a class="btn btn-primary" href="#progress" data-close type="button">شوف التقدم</a>
+    `);
+  }
+
+  /* ---------------- progress page ---------------- */
+  function viewProgress() {
+    if (!CAT.total) {
+      loadCatalog().then(() => { if ((location.hash || "").indexOf("progress") > -1) route(); }).catch(() => {});
+    }
+    const tot = progressTotals();
+    const st = streakWeeks();
+    const rows = Object.keys(state.logs || {})
+      .map((id) => ({ id: id, pr: exPR(id) }))
+      .filter((r) => r.pr && r.pr.bestW > 0)
+      .sort((a, b) => String(b.pr.last.date).localeCompare(String(a.pr.last.date)));
+    const top = rows.slice(0, 8);
+    const strongest = rows.slice().sort((a, b) => b.pr.e1rm - a.pr.e1rm)[0];
+    const head = `
+    <div class="section-head" style="margin-top:6px">
+      <div><span class="eyebrow">التقدم</span><h2>الأرقام ديالك</h2><p>${rows.length ? arCount(rows.length, "exercise") + " مسجلين" : "ما سجلتي حتى سيري"}</p></div>
+      ${st.cur ? `<span class="streak">🔥 ${weeksAr(st.cur)}</span>` : ""}
+    </div>
+    <div class="stats">
+      <div class="stat glass"><b class="num">${tot.days}</b><span>أيام هاد الأسبوع</span></div>
+      <div class="stat glass"><b class="num">${tot.sets}</b><span>سيري هاد الأسبوع</span></div>
+      <div class="stat glass"><b class="num">${tot.vol}</b><span>كغ مجموع</span></div>
+    </div>`;
+    if (!rows.length) {
+      return head + `
+      <div class="empty" style="margin-top:18px"><b>التقدم كيبدا من أول سيري</b>دخل على حصة اليوم، سجل الوزن والتكرارات، وغادي تشوف هنا الغراف والأرقام القياسية.</div>
+      <a class="btn btn-primary" href="#today" style="margin-top:14px">سير لحصة اليوم</a>
+      ${footerNote()}`;
+    }
+    return head + `
+    ${strongest ? `<div class="glass" style="padding:16px;margin-top:14px">
+      <span class="eyebrow">أقوى رقم</span>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-top:4px"><b class="num" style="font-size:26px">${strongest.pr.e1rm} كغ</b><span style="color:var(--muted);font-size:12px">1RM تقديري · ${esc(exName(strongest.id))}</span></div>
+    </div>` : ""}
+    <div class="section-head"><div><h2>التمارين</h2><p>أعلى وزن فكل حصة، آخر 10 حصص</p></div></div>
+    ${top.map((r, i) => `<div class="prow glass">
+      <div class="pname"><b>${esc(exName(r.id))}</b><span>أعلى: <span class="num">${r.pr.bestW} كغ × ${r.pr.bestWReps}</span> · 1RM ~<span class="num">${r.pr.e1rm}</span> · ${arSessionsLogged(r.pr.days)}</span></div>
+      ${chartSVG(exDays(r.id), i)}
+    </div>`).join("")}
+    <p class="est-note">1RM تقديري (Epley) من الوزن والتكرارات — ماشي تجربة حقيقية. الأرقام كتتحفظ فالتيليفون، وإلا دخلتي بحساب Google كتتزامن.</p>
+    ${footerNote()}`;
   }
 
   /* ---------------- rest timer ---------------- */
@@ -1141,41 +1503,50 @@
     } catch (e) { /* silent is fine, the vibration carries it */ }
   }
 
-  function exCard(x, d, i) {
-    const id = x[0], ar = x[1], en = x[2], eq = x[4], img = x[5];
-    const steps = (d && d[0]) || [];
-    const tip = (d && d[1]) || "";
+  function exCardHead(x, i, inner) {
+    const id = x[0], ar = x[1], en = x[2], img = x[5];
     const thumb = img ? "assets/img/ex2/t/" + id + ".webp" : "";
-    const full = img ? "assets/img/ex2/" + id + ".webp" : "";
     return `<article class="machine" data-machine="${i}" data-id="${id}">
       <button class="machine-head" type="button" aria-expanded="false">
-        ${thumb ? `<img class="machine-thumb" src="${thumb}" alt="" loading="lazy" decoding="async">` : `<span class="machine-ico">${iconFor(i)}</span>`}
+        ${thumb ? `<img class="machine-thumb" src="${thumb}" alt="" width="146" height="154" loading="lazy" decoding="async">` : `<span class="machine-ico">${iconFor(i)}</span>`}
         <span class="machine-titles"><h3>${esc(ar)}</h3><span>${esc(en)}</span></span>
         <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
       </button>
-      <div class="machine-body">
-        <div class="machine-inner">
+      <div class="machine-body"><div class="machine-inner">${inner || `<div class="ex-skel">كنحمّلو الشرح…</div>`}</div></div>
+    </article>`;
+  }
+
+  function exCardInner(x, d) {
+    const id = x[0], ar = x[1], eq = x[4], img = x[5];
+    const steps = (d && d[0]) || [];
+    const tip = (d && d[1]) || "";
+    const full = img ? "assets/img/ex2/" + id + ".webp" : "";
+    return `
           <div class="ex-full" data-full="${full}" data-name="${esc(ar)}"></div>
           ${img ? "" : `<p class="ex-missing">بلا صورة لهاد التمرين — ما لقيناش رسمة صحيحة ديالو، والشرح كافي.</p>`}
           ${eq ? `<div class="chips"><span class="pill green">${esc(eq)}</span></div>` : ""}
           <ol class="steps">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
           ${tip ? `<div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>${esc(tip)}</span></div>` : ""}
           <div class="log" data-log="${id}">
+            <div class="pr-line" data-pr="${id}"></div>
             <div class="log-top"><b>سجّل هاذ التمرين</b><span class="log-last" data-last>—</span></div>
             <div data-sets></div>
             <div class="log-actions"><button class="btn btn-ghost btn-sm" type="button" data-add-set>+ مجموعة</button><label class="rest-set">راحة<select data-rest-sel aria-label="مدة الراحة بين المجموعات">${REST_OPTS.map((s) => `<option value="${s}"${s === restDur(id) ? " selected" : ""}>${s} ث</option>`).join("")}</select></label><span class="log-delta" data-delta></span></div>
-          </div>
-        </div>
-      </div>
-    </article>`;
+          </div>`;
+  }
+
+  function exCard(x, d, i) {
+    return exCardHead(x, i, d ? exCardInner(x, d) : "");
   }
 
   function paintExercises(idOrIds) {
     const ids = (Array.isArray(idOrIds) ? idOrIds : [idOrIds]).filter(Boolean);
-    Promise.all([loadCatalog(), Promise.all(ids.map((i) => loadDetail(i)))]).then((res) => {
-      const det = Object.assign({}, ...(res[1] || []));
-      const box = $("#ex-list");
-      if (!box) return;
+    if (!ids.length) { const b = $("#ex-list"); if (b) b.innerHTML = ""; return; }
+    /* the names and thumbnails come from the catalog alone: the list paints a
+       whole round trip before the step-by-step text lands in the closed cards */
+    loadCatalog().then(() => {
+      const el = $("#ex-list");
+      if (!el) return;
       const seen = {};
       const list = [];
       ids.forEach((mid) => (CAT.byMuscle[mid] || []).forEach((x) => {
@@ -1185,11 +1556,22 @@
       }));
       const cEl = $("#muscle-count");
       if (cEl) cEl.textContent = arCount(list.length, "exercise");
-      box.innerHTML = list.map((x, i) => exCard(x, det[x[0]], i)).join("");
+      el.innerHTML = list.map((x, i) => exCard(x, null, i)).join("");
       bindExercises();
+      Promise.all(ids.map((m) => loadDetail(m).catch(() => ({})))).then((res) => {
+        const det = Object.assign({}, ...(res || []));
+        list.forEach((x) => {
+          const card = el.querySelector('.machine[data-id="' + x[0] + '"]');
+          const inner = card && card.querySelector(".machine-inner");
+          if (!inner) return;
+          inner.innerHTML = exCardInner(x, det[x[0]]);
+          const log = inner.querySelector(".log");
+          if (log) paintLog(log, x[0]);
+        });
+      }).catch(() => {});
     }).catch(() => {
-      const box = $("#ex-list");
-      if (box) box.innerHTML = `<p class="ex-missing">ما قدرناش نحمّلو التمارين. عاود حمّل الصفحة.</p>`;
+      const el = $("#ex-list");
+      if (el) el.innerHTML = `<p class="ex-missing">ما قدرناش نحمّلو التمارين. عاود حمّل الصفحة.</p>`;
     });
   }
 
@@ -1352,8 +1734,9 @@
 
   const foodLabel = (t) => (t === "pre" ? "قبل الحصة" : t === "snack" ? "سناك" : "بعد الحصة");
   function recipeCard(r) {
-    const art = r.img
-      ? `<img src="${r.img}" alt="${esc(r.name)}" loading="lazy">`
+    const cardImg = r.imgC || r.img;
+    const art = cardImg
+      ? `<img src="${cardImg}" alt="${esc(r.name)}" width="400" height="250" loading="lazy" decoding="async">`
       : `<div class="recipe-art" aria-hidden="true"><span>${esc(initial(r.name || "?"))}</span></div>`;
     return `<button class="recipe" type="button" data-recipe="${r.id}">
       <div class="recipe-img">${art}<span class="tag ${r.type}">${foodLabel(r.type)}</span></div>
@@ -1636,6 +2019,9 @@
         b.setAttribute("aria-expanded", open ? "true" : "false");
       });
     });
+
+    $$("[data-start]").forEach((b) => b.addEventListener("click", () => startSession(b.getAttribute("data-start"))));
+    $$("[data-finish]").forEach((b) => b.addEventListener("click", () => finishSession(b.getAttribute("data-finish"))));
 
     const add = $("#add-session");
     if (add) add.addEventListener("click", () => sessionSheet());
@@ -2103,9 +2489,35 @@
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js").catch(() => {});
+        navigator.serviceWorker.register("sw.js").then((reg) => {
+          reg.addEventListener("updatefound", () => {
+            const w = reg.installing;
+            if (!w) return;
+            w.addEventListener("statechange", () => {
+              /* a new build finished installing while an old one is running: take it */
+              if (w.state === "installed" && navigator.serviceWorker.controller) w.postMessage({ type: "skipWaiting" });
+            });
+          });
+        }).catch(() => {});
+        const had = !!navigator.serviceWorker.controller;
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (!had || reloaded) return;   /* first install: nothing to refresh */
+          reloaded = true;
+          location.reload();
+        });
       });
     }
+    /* the coach is 22 KB: it loads after the first screen is usable */
+    const loadCoach = () => {
+      if (window.__gymboCoach) return;
+      const sc = document.createElement("script");
+      sc.src = "js/coach.js?v=13";
+      sc.async = true;
+      document.head.appendChild(sc);
+    };
+    if ("requestIdleCallback" in window) requestIdleCallback(loadCoach, { timeout: 3000 });
+    else setTimeout(loadCoach, 1500);
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__deferredPrompt = e; });
 
     const redirectReturn = /[?&](apiKey|oobCode|authType)=/.test(location.search);
@@ -2117,14 +2529,13 @@
       if (gb) { gb.style.opacity = ".55"; gb.disabled = true; }
     } else showAuth();
 
-    const withTimeout = (pr, ms) => Promise.race([pr, new Promise((res) => setTimeout(() => res("timeout"), ms))]);
-    withTimeout(initFirebase(), 12000).then((ok) => {
-      if (ok === false || ok === "timeout") {
-        authNote("Google ما قدرناش نحمّلوه دابا. كمّل بلا حساب — كلشي كيتسجل فهاد التيليفون.");
-        $("#btn-google").style.opacity = ".55";
-      }
+    /* Firebase is ~300 KB of third-party JS. It is fetched only when it is
+       actually needed: a signed-in user syncing, or a redirect back from Google. */
+    const needsFb = () => redirectReturn || !!(state.profile && state.profile.uid && !state.local);
+    const startFb = () => initFirebase().then((ok) => {
       const gb = $("#btn-google");
-      if (gb) { gb.disabled = false; gb.style.opacity = ""; }
+      if (gb) { gb.disabled = false; gb.style.opacity = ok === false ? ".55" : ""; }
+      if (ok === false) authNote("Google ما قدرناش نحمّلوه دابا. كمّل بلا حساب — كلشي كيتسجل فهاد التيليفون.");
       const noteEl = $("#auth-note");
       if (noteEl && /كنكملو/.test(noteEl.textContent) && !state.profile) {
         authNote("ما كملش الدخول بحساب Google. عاود جرّب، ولا كمّل بلا حساب.");
@@ -2132,18 +2543,19 @@
       if (!state.profile && /[?&]demo=1/.test(location.search)) localSignIn();
       else if (state.profile) showApp();
     });
+    if (needsFb()) {
+      if ("requestIdleCallback" in window) requestIdleCallback(startFb, { timeout: 2500 });
+      else setTimeout(startFb, 1200);
+    }
 
     setInterval(tick, 20000);
     setTimeout(tick, 1500);
     loadMine();   /* his own tracks, read once from this device */
 
-    // library loads after the first screen is painted, never blocks it
-    setTimeout(() => {
-      // warm the 3D model into the service worker cache so a muscle page opens with it ready
-      loadCatalog().then(() => {
-        if (/^#?(home|muscles)?$/.test(location.hash)) route();
-      }).catch(() => {});
-    }, 400);
+    // the catalog is what the first screen is built from: start it now
+    loadCatalog().then(() => {
+      if (/^#?(home|muscles)?$/.test(location.hash)) route();
+    }).catch(() => {});
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
