@@ -741,3 +741,25 @@ html[lang="en"] .fr-label{display:none}
 .set-x:active{background:rgba(255,255,255,.08)}
 .rest-bar.paused .rest-time{opacity:.55}
 .rest-bar.paused .rest-label{opacity:.55}
+
+/* ===== review pass: tap targets >= 44px and a readable text floor ===== */
+.set-done{width:44px;height:44px;flex:0 0 44px;border-radius:13px}
+.set-f{min-height:44px;padding:7px 9px}
+.set-f input{height:26px;font-size:15px}
+.set-f span{font-size:12px}
+.set-x{width:40px;height:44px;flex:0 0 40px}
+.rest-btn{min-height:44px;padding:10px 14px;font-size:12.5px}
+.rest-set select{min-height:44px;padding:8px 10px;font-size:12.5px}
+a.pill{min-height:44px;padding:0 14px;display:inline-flex;align-items:center}
+.credits-link{min-height:44px;display:inline-flex;align-items:center;padding:8px 10px;font-size:12px}
+.session-when span{font-size:12px}
+.machine-titles span{font-size:12px}
+.recipe-img .tag{font-size:12px;padding:5px 11px}
+.img-credit{font-size:12px}
+.prow .pname .pmeta{font-size:12px}
+.footer-note{font-size:12px}
+.log-last{font-size:12px}
+.log-delta{font-size:12px}
+.set-n{font-size:12px}
+.canvas-hint{font-size:12px}
+.field-hint{font-size:12px}
