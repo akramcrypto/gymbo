@@ -12,6 +12,40 @@
      A JS exception anywhere used to be able to leave a blank page: the shell stayed
      empty and nothing told him why. This keeps the last errors and, if the screen is
      blank, draws a recovery card instead of nothing. */
+  /* the APK lives on one permanent URL: it always serves the newest release */
+  const APK_URL = "https://github.com/akramcrypto/gymbo/releases/latest/download/gymbo.apk";
+  const REPO_API = "https://api.github.com/repos/akramcrypto/gymbo/releases/latest";
+  function isNativeApp() {
+    try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
+  }
+  function showUpdateBar(latest) {
+    if (document.getElementById("update-bar")) return;
+    const bar = document.createElement("div");
+    bar.id = "update-bar";
+    bar.className = "update-bar";
+    bar.innerHTML = '<span>كاينة نسخة جديدة ديال التطبيق</span>' +
+      '<a class="btn btn-primary btn-sm" href="' + APK_URL + '" target="_blank" rel="noopener">حمّل</a>' +
+      '<button type="button" class="icon-btn" id="update-x" aria-label="سد">×</button>';
+    document.body.appendChild(bar);
+    document.getElementById("update-x").addEventListener("click", () => bar.remove());
+  }
+  /* only inside the app: the web version is always the newest build */
+  function checkUpdate() {
+    if (!isNativeApp()) return;
+    fetch("build.json", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { build: 0 }))
+      .catch(() => ({ build: 0 }))
+      .then((local) => fetch(REPO_API, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (!j) return;
+          const m = /build (\d+)/.exec(j.name || "");
+          const latest = m ? parseInt(m[1], 10) : 0;
+          if (latest && latest > (parseInt(local.build, 10) || 0)) showUpdateBar(latest);
+        }))
+      .catch(() => {});
+  }
+
   const ERRLOG = [];
   let RECOVERY_SHOWN = false;
   function recoveryCard(reason) {
@@ -2581,6 +2615,10 @@
       </div>
       <div class="switch"><div><b>الإشعارات</b><span>${state.settings.notify ? "مفعّلة" : "مطفية"}</span></div><button class="toggle ${state.settings.notify ? "on" : ""}" id="p-notify" type="button"></button></div>
       <button class="btn btn-ghost btn-sm" id="p-ics" type="button" style="width:100%">تصدير الحصص للتقويم</button>
+      <a class="btn btn-primary btn-sm" id="p-apk" href="${APK_URL}" target="_blank" rel="noopener" style="width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+        حمّل التطبيق (APK)</a>
+      <p style="color:var(--muted-2);font-size:11px;margin:6px 2px 0;line-height:1.7">أندرويد 12 ولا فوق. الإصدار الجديد كيتنصب فوق القديم وبلا ما تضيع البيانات.</p>
       <button class="btn btn-ghost btn-sm" id="p-install" type="button" style="width:100%;margin-top:8px">ثبّت التطبيق فالتيليفون</button>
       <button class="btn btn-ghost btn-sm" id="p-out" type="button" style="width:100%;margin-top:8px;color:#ff9a9a">خروج</button>
       <p style="color:var(--muted-2);font-size:11px;margin-top:14px;line-height:1.9">البيانات ديالك كتتسجل فهاد التيليفون بوحدو. ما كاين حتى سيرفر كيقراها.</p>
@@ -2703,7 +2741,7 @@
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__deferredPrompt = e; });
 
     const redirectReturn = /[?&](apiKey|oobCode|authType)=/.test(location.search);
-    if (state.profile) showApp();
+    if (state.profile) { showApp(); setTimeout(checkUpdate, 2500); }
     else if (redirectReturn) {
       showAuth();
       authNote("كنكملو الدخول بحساب Google…");
