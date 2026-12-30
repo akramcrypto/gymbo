@@ -511,7 +511,7 @@
         state.fired[firedKey(s.id, dayKey)] = 1;
         save();
         const mu = sessionTitle(s);
-        showNotification("وقت الحصة 💪", mu + " — " + s.time + ". سير سخّن 5 دقايق.");
+        showNotification("وقت الحصة", mu + " — " + s.time + ". سير سخّن 5 دقايق.");
         toast("وقت الحصة: " + mu + " — " + s.time);
         const dot = $("#bell-dot");
         if (dot) dot.hidden = false;
@@ -905,7 +905,7 @@
     if (!m) return `<div class="empty"><b>ما لقيناش هاد العضلة</b><a href="#muscles">رجع للعضلات</a></div>`;
     const n = CAT.counts[id];
     return `
-    <a class="back-link" href="#muscles">→ رجع للعضلات</a>
+    <a class="back-link" href="#muscles"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> رجع للعضلات</a>
     <section class="detail-hero">
       <div class="photo"><img src="${m.img}" alt="${esc(m.ar)}"></div>
       <div class="detail-copy">
@@ -930,7 +930,7 @@
     const ids = sessionMuscles(s);
     const exN = ids.reduce((acc, mid) => acc + (CAT.counts[mid] || 0), 0);
     return `
-    <a class="back-link" href="#schedule">→ رجع للجدول</a>
+    <a class="back-link" href="#schedule"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> رجع للجدول</a>
     <section class="glass session-hero">
       <span class="eyebrow">${esc(D.days[s.day] || "")} · <span class="num">${esc(s.time)}</span></span>
       <h1>${esc(sessionTitle(s))}</h1>
@@ -1000,7 +1000,7 @@
     const before = entryVol(prev.sets);
     const pct = Math.round(((now - before) / before) * 100);
     if (pct === 0) return "نفس المستوى";
-    return (pct > 0 ? "↑ +" : "↓ ") + pct + "% على آخر مرة";
+    return (pct > 0 ? "+" : "") + pct + "% على آخر مرة";
   }
   function logLastText(id) {
     const prev = prevEntry(id);
@@ -1015,7 +1015,7 @@
         <span class="set-n">${i + 1}</span>
         <label class="set-f"><span>كغ</span><input type="number" inputmode="decimal" min="0" step="0.5" value="${esc(s.w)}" data-w data-i="${i}" aria-label="الوزن ديال المجموعة ${i + 1}"></label>
         <label class="set-f"><span>تكرار</span><input type="number" inputmode="numeric" min="0" step="1" value="${esc(s.r)}" data-r data-i="${i}" aria-label="التكرارات ديال المجموعة ${i + 1}"></label>
-        <button class="set-done ${s.done ? "on" : ""}" type="button" data-done data-i="${i}" aria-pressed="${s.done ? "true" : "false"}" aria-label="سجّل المجموعة ${i + 1} كاملة">✓</button>
+        <button class="set-done ${s.done ? "on" : ""}" type="button" data-done data-i="${i}" aria-pressed="${s.done ? "true" : "false"}" aria-label="سجّل المجموعة ${i + 1} كاملة"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4.5 4.5L19 7"/></svg></button>
       </div>`).join("");
     const box = card.querySelector("[data-sets]");
     if (box) box.innerHTML = rows;
@@ -1089,7 +1089,7 @@
         paintLog(card, id);
         if (entry.sets[i].done) {
           const beat = newRecord(id);
-          if (beat) toast("رقم قياسي جديد 💪 " + beat);
+          if (beat) toast("رقم قياسي جديد — " + beat);
           refreshTodayStats();
           startRest(id);
         }
@@ -1216,18 +1216,25 @@
   function chartSVG(days, n) {
     const list = days.slice(-10);
     if (!list.length) return "";
-    const W = 100, H = 44;
+    const W = 104, H = 56, PAD_T = 11, PAD_B = 14;
     const max = Math.max.apply(null, list.map((d) => d.topW)) || 1;
-    const bw = W / list.length;
+    const nice = max >= 100 ? Math.ceil(max / 25) * 25 : max >= 40 ? Math.ceil(max / 10) * 10 : Math.ceil(max / 5) * 5;
+    const plot = H - PAD_T - PAD_B;
+    const bw = (W - 16) / list.length;
     const bars = list.map((d, i) => {
-      const bh = Math.max(2, Math.round((d.topW / max) * (H - 18)));
-      return `<rect x="${(i * bw + bw * 0.2).toFixed(1)}" y="${H - 14 - bh}" width="${(bw * 0.6).toFixed(1)}" height="${bh}" rx="1.5" fill="url(#pg${n})"></rect>`;
+      const bh = Math.max(2, Math.round((d.topW / nice) * plot));
+      const x = 12 + i * bw + bw * 0.18;
+      return `<rect x="${x.toFixed(1)}" y="${(PAD_T + plot - bh).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${bh}" rx="2" fill="url(#pg${n})"></rect>`;
     }).join("");
-    return `<svg class="pchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    const first = list[0], last = list[list.length - 1];
+    return `<svg class="pchart" viewBox="0 0 ${W} ${H}" direction="ltr" aria-hidden="true">
       <defs><linearGradient id="pg${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6ff33"></stop><stop offset="1" stop-color="#7d39eb"></stop></linearGradient></defs>
+      <line x1="10" y1="${PAD_T}" x2="${W - 4}" y2="${PAD_T}" stroke="rgba(255,255,255,.12)" stroke-width="1" stroke-dasharray="2 3"></line>
+      <line x1="10" y1="${PAD_T + plot}" x2="${W - 4}" y2="${PAD_T + plot}" stroke="rgba(255,255,255,.22)" stroke-width="1"></line>
+      <text x="10" y="${PAD_T - 3}" class="pchart-y">${nice}</text>
+      <text x="10" y="${H - 2}" class="pchart-x">${dayLabel(first.date)}</text>
+      <text x="${W - 4}" y="${H - 2}" class="pchart-x" text-anchor="end">${dayLabel(last.date)}</text>
       ${bars}
-      <text x="0" y="${H - 2}" class="pchart-x">${dayLabel(list[0].date)}</text>
-      <text x="${W}" y="${H - 2}" class="pchart-x" text-anchor="end">${dayLabel(list[list.length - 1].date)}</text>
     </svg>`;
   }
 
@@ -1263,6 +1270,7 @@
     }
     if (pills[1]) pills[1].textContent = done.vol + " كغ";
   }
+  const flameSVG = () => `<svg class="flame" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2.6 3 1 4.6 1 4.6S15 6.6 16 5c1.6 2.4 2.5 4.6 2.5 6.6A6.5 6.5 0 0 1 12 18a6.5 6.5 0 0 1-6.5-6.4C5.5 8.4 7.6 5.4 12 3z"/></svg>`
   function elapsedText(t) {
     const s = Math.max(0, Math.round((Date.now() - t) / 1000));
     return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -1306,7 +1314,7 @@
     const running = !!(state.active && state.active.sid === s.id);
     return `
     <section class="today-hero glass">
-      <span class="eyebrow">اليوم · ${esc(D.days[new Date().getDay()])} · <span class="num">${esc(s.time)}</span></span>
+      <span class="eyebrow">اليوم · ${esc(D.days[new Date().getDay()])} · <span class="num">${esc(s.time)}</span>${s.example ? ` · <span style="color:var(--lime)">مثال</span>` : ""}</span>
       <h1>${esc(title)}</h1>
       <p>${esc(frs)}</p>
       <button class="btn btn-primary today-start" type="button" data-start="${esc(s.id)}">${running ? "كمّل الحصة" : "بدا الحصة"}</button>
@@ -1315,8 +1323,9 @@
         <span class="pill num">${done.vol} كغ</span>
         <a class="pill" href="#progress">التقدم</a>
       </div>
+      ${s.example ? `<p class="ex-note">هاذي حصة مثال من التطبيق، ماشي جدولك. <a href="#schedule">بدّلها بالوقت والعضلة ديالك</a>.</p>` : ""}
     </section>
-    ${st.cur ? `<p class="streak">🔥 ${weeksAr(st.cur)} متتالية</p>` : ""}
+    ${st.cur ? `<p class="streak">${flameSVG()} ${weeksAr(st.cur)} متتالية</p>` : ""}
     ${activeBar(s.id)}
     <div class="section-head"><div><h2>تمارين اليوم</h2><p>${esc(frs)}</p></div><a class="pill green" href="#session/${esc(s.id)}">تفاصيل</a></div>
     <div class="machines" id="ex-list"><div class="ex-skel">كنحمّلو التمارين…</div></div>
@@ -1354,7 +1363,7 @@
     state.active = null;
     save();
     route();
-    openSheet("الحصة تسالت 💪", `
+    openSheet("الحصة تسالت", `
       <div class="prgrid">
         <div class="prcard glass"><b class="num">${sets}</b><span>سيري</span></div>
         <div class="prcard glass"><b class="num">${vol}</b><span>كغ مجموع</span></div>
@@ -1382,7 +1391,7 @@
     const head = `
     <div class="section-head" style="margin-top:6px">
       <div><span class="eyebrow">التقدم</span><h2>الأرقام ديالك</h2><p>${rows.length ? arCount(rows.length, "exercise") + " مسجلين" : "ما سجلتي حتى سيري"}</p></div>
-      ${st.cur ? `<span class="streak">🔥 ${weeksAr(st.cur)}</span>` : ""}
+      ${st.cur ? `<span class="streak">${flameSVG()} ${weeksAr(st.cur)}</span>` : ""}
     </div>
     <div class="stats">
       <div class="stat glass"><b class="num">${tot.days}</b><span>أيام هاد الأسبوع</span></div>
@@ -1400,9 +1409,9 @@
       <span class="eyebrow">أقوى رقم</span>
       <div style="display:flex;align-items:baseline;gap:10px;margin-top:4px"><b class="num" style="font-size:26px">${strongest.pr.e1rm} كغ</b><span style="color:var(--muted);font-size:12px">1RM تقديري · ${esc(exName(strongest.id))}</span></div>
     </div>` : ""}
-    <div class="section-head"><div><h2>التمارين</h2><p>أعلى وزن فكل حصة، آخر 10 حصص</p></div></div>
+    <div class="section-head"><div><h2>التمارين</h2><p>الخط = أعلى وزن وصلتيه فكل حصة · آخر 10 حصص</p></div></div>
     ${top.map((r, i) => `<div class="prow glass">
-      <div class="pname"><b>${esc(exName(r.id))}</b><span>أعلى: <span class="num">${r.pr.bestW} كغ × ${r.pr.bestWReps}</span> · 1RM ~<span class="num">${r.pr.e1rm}</span> · ${arSessionsLogged(r.pr.days)}</span></div>
+      <div class="pname"><b>${esc(exName(r.id))}</b><span><b class="num">${r.pr.bestW} كغ × ${r.pr.bestWReps}</b></span><span class="pmeta">1RM ~<b class="num">${r.pr.e1rm}</b> · ${r.pr.days} حصص</span></div>
       ${chartSVG(exDays(r.id), i)}
     </div>`).join("")}
     <p class="est-note">1RM تقديري (Epley) من الوزن والتكرارات — ماشي تجربة حقيقية. الأرقام كتتحفظ فالتيليفون، وإلا دخلتي بحساب Google كتتزامن.</p>
@@ -1883,7 +1892,7 @@
       ? MY_TRACKS.map((t, i) => `<div class="mtr">
           <span class="t"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></span>
           <button class="mplay" type="button" data-mplay="${D.tracks.length + i}" aria-label="شغل">▶</button>
-          <button class="mdel" type="button" data-mdel="${t.id}" aria-label="حيّد">✕</button>
+          <button class="mdel" type="button" data-mdel="${t.id}" aria-label="حيّد">×</button>
         </div>`).join("")
       : `<p class="mm-empty">${MY_READY ? "ما زدتي حتى ملف دابا." : "كنقرا الملفات…"}</p>`;
     return `<section class="glass my-music" id="my-music">
@@ -1929,7 +1938,7 @@
         ${T.map((tr, i) => `<button class="track ${i === state.player.track ? "on" : ""}" data-track="${i}" type="button">
           <span class="n num">${i + 1}</span>
           <span class="t"><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></span>
-          <span class="d">${tr.mine ? "ديالي" : (tr.bpm ? tr.bpm + " BPM" : "♫")}</span>
+          <span class="d">${tr.mine ? "ديالي" : (tr.bpm ? tr.bpm + " BPM" : "تراك")}</span>
         </button>`).join("")}
       </div>
     </section>
@@ -2071,7 +2080,7 @@
       if (!state.settings.notify) { const ok = await enableNotifications(); if (!ok) return; route(); }
       const n = nextSession();
       const mu = n ? sessionTitle(n.session) : "حصة";
-      showNotification("وقت الحصة 💪", mu + " — " + (n ? n.session.time : "18:30"));
+      showNotification("وقت الحصة", mu + " — " + (n ? n.session.time : "18:30"));
       toast("صيفطنا إشعار تجريبي");
     });
     const ics = $("#export-ics");
@@ -2348,7 +2357,7 @@
       </div>
       <div class="field"><label>الوقت</label><input type="time" id="pick-time" value="${esc(time)}"></div>
       <div class="field"><label>العضلات <span class="field-hint">اختار وحدة ولا أكثر</span></label>
-        <div class="picker picker-multi" id="pick-muscle">${D.muscles.map((m) => `<button type="button" data-muscle="${m.id}" aria-pressed="${picked.indexOf(m.id) > -1 ? "true" : "false"}" class="${picked.indexOf(m.id) > -1 ? "on" : ""}"><span class="tick" aria-hidden="true">✓</span>${esc(m.ar)}</button>`).join("")}</div>
+        <div class="picker picker-multi" id="pick-muscle">${D.muscles.map((m) => `<button type="button" data-muscle="${m.id}" aria-pressed="${picked.indexOf(m.id) > -1 ? "true" : "false"}" class="${picked.indexOf(m.id) > -1 ? "on" : ""}"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4.5 4.5L19 7"/></svg></span>${esc(m.ar)}</button>`).join("")}</div>
         <p class="pick-note" id="pick-count"></p>
       </div>
       <button class="btn btn-primary" id="save-session" type="button">${s ? "حفظ" : "زيد الحصة"}</button>

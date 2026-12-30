@@ -702,10 +702,18 @@ html[lang="en"] .fr-label{display:none}
 .activebar .num{font-family:var(--font-lat);color:var(--lime);font-size:12.5px;margin-inline-start:auto}
 .prow{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;margin-bottom:10px}
 .prow .pname{flex:1;min-width:0}
-.prow .pname b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .pname > b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .pname span b{display:inline;font-size:inherit;white-space:nowrap}
 .prow .pname span{font-size:11px;color:var(--muted)}
-.pchart{width:100px;height:44px;flex:0 0 100px}
-.pchart-x{font-size:9px;fill:var(--muted-2);font-family:var(--font-lat)}
+.pchart{width:116px;height:58px;flex:0 0 116px;direction:ltr}
+.pchart text{direction:ltr;unicode-bidi:isolate}
+.pchart-x{font-size:8px;fill:var(--muted-2);font-family:var(--font-lat)}
+.pchart-y{font-size:8.5px;fill:var(--lime);font-family:var(--font-lat)}
+.flame{vertical-align:-2px;flex:0 0 auto}
+.prow .pname span{display:block;font-size:10.5px;color:var(--muted);line-height:1.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .pname span b{color:#fff;font-weight:700}
+.ex-note{margin:10px 2px 0;font-size:11.5px;color:var(--muted);line-height:1.8}
+.ex-note a{color:var(--lime)}
 .prgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
 .prcard{padding:14px;border-radius:16px;text-align:center}
 .prcard b{display:block;font-family:var(--font-lat);font-size:21px;color:#fff;letter-spacing:-.5px}
@@ -713,3 +721,9 @@ html[lang="en"] .fr-label{display:none}
 .pr-line{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--lime);margin-top:8px}
 .pr-line .muted{color:var(--muted-2)}
 .pr-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:rgba(198,255,51,.12);border:1px solid rgba(198,255,51,.35);color:var(--lime);font-size:10.5px;font-weight:700}
+
+/* progress rows: one number per line, nothing wraps into a ladder */
+.prow .pname span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .pname .pmeta{font-size:10px;color:var(--muted-2)}
+.prow .pname span b{color:#fff}
+.pchart{width:104px;height:56px;flex:0 0 104px;direction:ltr}
