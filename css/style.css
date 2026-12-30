@@ -632,7 +632,7 @@ a.pill{padding-top:8px;padding-bottom:8px}
 .set-f{padding:9px 10px}
 /* toast action (undo) */
 .toast{display:flex;align-items:center;gap:12px}
-.toast.show{pointer-events:auto}
+.toast.show.has-act{pointer-events:auto}
 .toast-act{background:none;border:1px solid rgba(198,255,51,.5);color:var(--lime);border-radius:10px;padding:9px 13px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 a.pill{padding-top:10px;padding-bottom:10px}
 .toggle{width:56px;height:34px;flex:0 0 56px}
@@ -731,3 +731,13 @@ html[lang="en"] .fr-label{display:none}
 /* the second line may wrap rather than be cut: nothing in a stat line should ever be hidden */
 .prow .pname .pmeta{white-space:normal;overflow:visible;text-overflow:clip;font-size:10px}
 .prow .pname .pmeta{font-size:10px;letter-spacing:0}
+
+/* review fixes: 24h time picker, per-set delete, paused rest */
+.time-pick{display:flex;align-items:center;gap:8px}
+.field .time-pick select{flex:1;width:auto;text-align:center;font-family:var(--font-lat);font-size:16px;font-weight:700;direction:ltr;padding:12px 8px}
+.time-pick .tp-colon{font-size:18px;font-weight:700;color:var(--muted);flex:0 0 auto}
+.set-x{width:26px;height:26px;flex:0 0 26px;border-radius:9px;display:grid;place-items:center;background:transparent;border:1px solid transparent;color:var(--muted-2);padding:0}
+.set-x:hover{color:#ff9a9a}
+.set-x:active{background:rgba(255,255,255,.08)}
+.rest-bar.paused .rest-time{opacity:.55}
+.rest-bar.paused .rest-label{opacity:.55}

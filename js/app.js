@@ -40,6 +40,13 @@
     const v = Math.abs(Number(n) || 0);
     return v >= 3 ? v + " " + arNoun(v, k) : arNoun(v, k);
   }
+  function arWeekSessions(n) {
+    const v = Math.abs(Number(n) || 0);
+    if (v === 1) return "حصة وحدة فالأسبوع";
+    if (v === 2) return "حصتين فالأسبوع";
+    if (v >= 3 && v <= 10) return v + " حصص فالأسبوع";
+    return v + " حصة فالأسبوع";
+  }
   function arSessionsLogged(n) {
     const v = Math.abs(Number(n) || 0);
     if (v === 1) return "حصة وحدة مسجلة";
@@ -161,10 +168,12 @@
   function toast(msg, actLabel, actFn) {
     const el = $("#toast");
     if (actLabel && actFn) {
+      el.classList.add("has-act");
       el.innerHTML = `<span>${esc(msg)}</span><button class="toast-act" type="button">${esc(actLabel)}</button>`;
       const btn = el.querySelector(".toast-act");
       btn.addEventListener("click", () => { clearTimeout(toastT); el.classList.remove("show"); actFn(); });
     } else {
+      el.classList.remove("has-act");
       el.textContent = msg;
     }
     el.classList.add("show");
@@ -905,7 +914,7 @@
     if (!m) return `<div class="empty"><b>ما لقيناش هاد العضلة</b><a href="#muscles">رجع للعضلات</a></div>`;
     const n = CAT.counts[id];
     return `
-    <a class="back-link" href="#muscles"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> رجع للعضلات</a>
+    <a class="back-link" href="#muscles"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg> رجع للعضلات</a>
     <section class="detail-hero">
       <div class="photo"><img src="${m.img}" alt="${esc(m.ar)}"></div>
       <div class="detail-copy">
@@ -930,12 +939,12 @@
     const ids = sessionMuscles(s);
     const exN = ids.reduce((acc, mid) => acc + (CAT.counts[mid] || 0), 0);
     return `
-    <a class="back-link" href="#schedule"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> رجع للجدول</a>
+    <a class="back-link" href="#schedule"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg> رجع للجدول</a>
     <section class="glass session-hero">
       <span class="eyebrow">${esc(D.days[s.day] || "")} · <span class="num">${esc(s.time)}</span></span>
       <h1>${esc(sessionTitle(s))}</h1>
       <p>${esc(ids.map((mid) => { const m = muscleById(mid); return m ? m.fr : ""; }).filter(Boolean).join(" · "))}</p>
-      <div class="chips"><span class="pill green" id="muscle-count">${exN ? arCount(exN, "exercise") : "…"}</span></div>
+      <div class="chips"><span class="pill green" id="muscle-count">${exN ? arCount(exN, "exercise") + " متوفر" : "…"}</span></div>
     </section>
     <div class="section-head"><div><h2>التمارين والتقنيات</h2><p>كل الماكينات ديال العضلات اللي فهاد الحصة، بلا تكرار</p></div></div>
     <div class="machines" id="ex-list"><div class="ex-skel">كنحمّلو التمارين…</div></div>
@@ -1016,6 +1025,7 @@
         <label class="set-f"><span>كغ</span><input type="number" inputmode="decimal" min="0" step="0.5" value="${esc(s.w)}" data-w data-i="${i}" aria-label="الوزن ديال المجموعة ${i + 1}"></label>
         <label class="set-f"><span>تكرار</span><input type="number" inputmode="numeric" min="0" step="1" value="${esc(s.r)}" data-r data-i="${i}" aria-label="التكرارات ديال المجموعة ${i + 1}"></label>
         <button class="set-done ${s.done ? "on" : ""}" type="button" data-done data-i="${i}" aria-pressed="${s.done ? "true" : "false"}" aria-label="سجّل المجموعة ${i + 1} كاملة"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4.5 4.5L19 7"/></svg></button>
+        ${entry.sets.length > 1 ? `<button class="set-x" type="button" data-delset data-i="${i}" aria-label="حيد المجموعة ${i + 1}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ""}
       </div>`).join("");
     const box = card.querySelector("[data-sets]");
     if (box) box.innerHTML = rows;
@@ -1073,6 +1083,21 @@
         entry.t = Date.now();
         save();
         paintLog(card, id);
+        return;
+      }
+      const delset = e.target.closest("[data-delset]");
+      if (delset) {
+        const card = delset.closest(".log");
+        const id = card.getAttribute("data-log");
+        const i = parseInt(delset.getAttribute("data-i"), 10) || 0;
+        const entry = entryFor(id);
+        if (entry.sets.length <= 1) return;
+        entry.sets.splice(i, 1);
+        entry.t = Date.now();
+        save();
+        paintLog(card, id);
+        refreshTodayStats();
+        toast("تحيدات المجموعة");
         return;
       }
       const done = e.target.closest(".set-done[data-done]");
@@ -1442,11 +1467,35 @@
     el.className = "rest-bar";
     el.setAttribute("role", "status");
     el.setAttribute("aria-live", "polite");
-    el.innerHTML = '<div class="rest-inner"><span class="rest-label">راحة</span><b class="rest-time num" id="rest-time">0:00</b><button class="rest-btn" type="button" id="rest-add">+15 ث</button><button class="rest-btn" type="button" id="rest-skip">فوت</button></div>';
+    el.innerHTML = '<div class="rest-inner"><span class="rest-label">راحة</span><b class="rest-time num" id="rest-time">0:00</b><button class="rest-btn" type="button" id="rest-pause" aria-label="وقف الراحة" aria-pressed="false">وقف</button><button class="rest-btn" type="button" id="rest-add">+15 ث</button><button class="rest-btn" type="button" id="rest-skip">فوت</button></div>';
     document.body.appendChild(el);
     $("#rest-add", el).addEventListener("click", () => {
-      if (!restState.until) return;
-      restState.until += 15000;
+      if (restState.paused) restState.left += 15000;
+      else if (restState.until) restState.until += 15000;
+      else return;
+      paintRest();
+    });
+    $("#rest-pause", el).addEventListener("click", () => {
+      const b = $("#rest-pause", el);
+      if (restState.paused) {
+        restState.until = Date.now() + Math.max(1000, restState.left);
+        restState.paused = false;
+        restState.left = 0;
+        clearInterval(restState.tick);
+        restState.tick = setInterval(paintRest, 250);
+        b.textContent = "وقف";
+        b.setAttribute("aria-label", "وقف الراحة");
+        b.setAttribute("aria-pressed", "false");
+        el.classList.remove("paused");
+      } else if (restState.until) {
+        restState.left = Math.max(0, restState.until - Date.now());
+        restState.paused = true;
+        clearInterval(restState.tick);
+        b.textContent = "كمل";
+        b.setAttribute("aria-label", "كمّل الراحة");
+        b.setAttribute("aria-pressed", "true");
+        el.classList.add("paused");
+      } else return;
       paintRest();
     });
     $("#rest-skip", el).addEventListener("click", () => { stopRest(); toast("فوتنا الراحة"); });
@@ -1455,6 +1504,12 @@
 
   function startRest(id) {
     restBar();
+    const pb = $("#rest-pause");
+    if (pb) { pb.textContent = "وقف"; pb.setAttribute("aria-pressed", "false"); pb.setAttribute("aria-label", "وقف الراحة"); }
+    const rb = $("#rest-bar");
+    if (rb) rb.classList.remove("paused");
+    restState.paused = false;
+    restState.left = 0;
     restState.id = id;
     restState.dur = restDur(id);
     restState.until = Date.now() + restState.dur * 1000;
@@ -1468,11 +1523,14 @@
 
   function paintRest() {
     const el = $("#rest-bar");
-    if (!el || !restState.until) return;
-    const left = restState.until - Date.now();
+    if (!el) return;
+    if (!restState.paused && !restState.until) return;
+    const left = restState.paused ? restState.left : restState.until - Date.now();
     // a tab that was closed or slept for long does not fire late
-    if (left < -60000) { stopRest(); return; }
-    if (left <= 0) { finishRest(); return; }
+    if (!restState.paused) {
+      if (left < -60000) { stopRest(); return; }
+      if (left <= 0) { finishRest(); return; }
+    }
     const secs = Math.ceil(left / 1000);
     const t = $("#rest-time", el);
     if (t) t.textContent = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
@@ -1481,7 +1539,7 @@
 
   function stopRest() {
     clearInterval(restState.tick);
-    restState = { id: null, until: 0, dur: REST_DEFAULT, tick: 0 };
+    restState = { id: null, until: 0, dur: REST_DEFAULT, tick: 0, paused: false, left: 0 };
     const el = $("#rest-bar");
     if (el) el.classList.remove("on", "warn");
     document.body.classList.remove("resting");
@@ -1703,7 +1761,7 @@
     const byDay = D.days.map((_, i) => state.sessions.filter((s) => s.day === i)).map((arr) => arr.length);
     return `
     <div class="section-head" style="margin-top:6px">
-      <div><span class="eyebrow">الجدول</span><h2>حصص الأسبوع</h2><p>${state.sessions.length ? arSessionsLogged(state.sessions.length) : "ما عندك حتى حصة"}</p></div>
+      <div><span class="eyebrow">الجدول</span><h2>حصص الأسبوع</h2><p>${state.sessions.length ? arWeekSessions(state.sessions.length) : "ما عندك حتى حصة"}</p></div>
       <button class="btn btn-primary btn-sm" id="add-session" type="button">+ حصة</button>
     </div>
     <div class="week glass">
@@ -1719,9 +1777,9 @@
           const exN = ids.reduce((acc, mid) => acc + (CAT.counts[mid] || 0), 0);
           return `<div class="session">
             <div class="session-when"><b class="num">${esc(s.time)}</b><span>${esc(D.daysShort[s.day])}</span></div>
-            <div class="session-body"><h3><a class="next-link" href="#session/${esc(s.id)}">${esc(sessionTitle(s))}</a></h3><p>${esc(ids.map((mid) => { const m = muscleById(mid); return m ? m.fr : ""; }).filter(Boolean).join(" · "))} · ${exN ? arCount(exN, "exercise") : ""}</p></div>
+            <div class="session-body"><h3><a class="next-link" href="#session/${esc(s.id)}">${esc(sessionTitle(s))}</a></h3><p>${esc(ids.map((mid) => { const m = muscleById(mid); return m ? m.fr : ""; }).filter(Boolean).join(" · "))} · ${exN ? arCount(exN, "exercise") + " متوفر" : ""}</p></div>
             <div class="session-actions">
-              <button type="button" data-go-session="${esc(s.id)}" aria-label="شوف الحصة" title="شوف الحصة"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+              <button type="button" data-go-session="${esc(s.id)}" aria-label="شوف الحصة" title="شوف الحصة"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
               <button type="button" data-edit="${s.id}" aria-label="بدّل" title="بدّل"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16v4z"/></svg></button>
               <button type="button" data-del="${s.id}" aria-label="حيد" title="حيد"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></button>
             </div>
@@ -2356,11 +2414,20 @@
     const day = s ? s.day : new Date().getDay();
     const time = s ? s.time : "18:30";
     const picked = s ? sessionMuscles(s) : ["chest"];
+    const hh = (String(time).split(":")[0] || "18").padStart(2, "0");
+    const mm = (String(time).split(":")[1] || "30").padStart(2, "0");
+    const mins = ["00", "15", "30", "45"].indexOf(mm) > -1 ? ["00", "15", "30", "45"] : ["00", "15", "30", "45", mm].sort();
     openSheet(s ? "بدّل الحصة" : "حصة جديدة", `
       <div class="field"><label>النهار</label>
         <div class="picker" id="pick-day">${D.daysShort.map((d, i) => `<button type="button" data-day="${i}" class="${i === day ? "on" : ""}">${d}</button>`).join("")}</div>
       </div>
-      <div class="field"><label>الوقت</label><input type="time" id="pick-time" value="${esc(time)}"></div>
+      <div class="field"><label>الوقت</label>
+        <div class="time-pick">
+          <select id="pick-h" aria-label="الساعة">${Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0")).map((h) => `<option value="${h}"${h === hh ? " selected" : ""}>${h}</option>`).join("")}</select>
+          <span class="tp-colon" aria-hidden="true">:</span>
+          <select id="pick-m" aria-label="الدقيقة">${mins.map((m) => `<option value="${m}"${m === mm ? " selected" : ""}>${m}</option>`).join("")}</select>
+        </div>
+      </div>
       <div class="field"><label>العضلات <span class="field-hint">اختار وحدة ولا أكثر</span></label>
         <div class="picker picker-multi" id="pick-muscle">${D.muscles.map((m) => `<button type="button" data-muscle="${m.id}" aria-pressed="${picked.indexOf(m.id) > -1 ? "true" : "false"}" class="${picked.indexOf(m.id) > -1 ? "on" : ""}"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4.5 4.5L19 7"/></svg></span>${esc(m.ar)}</button>`).join("")}</div>
         <p class="pick-note" id="pick-count"></p>
@@ -2387,7 +2454,7 @@
       paintCount();
     }));
     $("#save-session").addEventListener("click", () => {
-      const t = $("#pick-time").value || "18:30";
+      const t = (($("#pick-h") || {}).value || "18") + ":" + (($("#pick-m") || {}).value || "30");
       if (!mu.length) { toast("اختار عضلة على الأقل"); return; }
       const list = D.muscles.map((m) => m.id).filter((id) => mu.indexOf(id) > -1);
       if (s) {
