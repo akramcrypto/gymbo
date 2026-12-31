@@ -1085,14 +1085,10 @@
     b.setAttribute("title", L("المدرب", "Coach"));
     b.innerHTML = MARK;
     b.addEventListener("click", open);
-    var bar = document.querySelector(".top-actions");
-    if (bar) {
-      b.className = "icon-btn coach-btn";
-      bar.insertBefore(b, bar.firstChild);
-    } else {
-      b.className = "coach-fab";
-      document.body.appendChild(b);
-    }
+    /* the coach is a floating button on its own, never a chip wedged into the
+       header between the language button and the wordmark */
+    b.className = "coach-fab";
+    document.body.appendChild(b);
     el.fab = b;
     /* a one-time label so the lime button does not read as decoration */
     try {

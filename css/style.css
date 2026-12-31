@@ -814,3 +814,8 @@ a.next-link{min-width:44px}
 
 /* build 8: keep the fixed toast clear of the last content (credits) */
 #view{padding-bottom:88px}
+/* build 11: the coach button is a floating action button, not a header chip -
+   its styles were scoped to a .coach-fab class it does not carry */
+#coach-fab{position:fixed;z-index:55;inset-inline-end:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));width:50px;height:50px;min-width:50px;min-height:50px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,rgba(125,57,235,.97),rgba(76,31,174,.97));border:1px solid rgba(198,255,51,.55);color:#fff;box-shadow:0 0 0 5px rgba(0,0,0,.55),0 14px 34px -12px rgba(125,57,235,.95)}
+#coach-fab svg{width:23px;height:23px}
+#coach-fab[hidden]{display:none}

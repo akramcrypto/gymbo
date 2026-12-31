@@ -2879,7 +2879,7 @@
     const loadCoach = () => {
       if (window.__gymboCoach) return;
       const sc = document.createElement("script");
-      sc.src = "js/coach.js?v=18";
+      sc.src = "js/coach.js?v=19";
       sc.async = true;
       document.head.appendChild(sc);
     };
