@@ -2035,5 +2035,21 @@ window.EN = {
 "اليوم ·": "Today ·",
 "التقدم ·": "Progress ·",
 "أسبوع": "week",
-"التمارين": "Exercises"
+"التمارين": "Exercises",
+"ما عندكش حصة اليوم": "No session today",
+"الجدول ديالك ما فيهش حصة لليوم. زيد حصة، ولا اختار عضلة وبدا.": "Your plan has no session today. Add one, or pick a muscle and start.",
+"ما سجلتي حتى سيري": "You haven't logged a set yet",
+"التقدم كيبدا من أول سيري": "Progress starts with your first set",
+"دخل على حصة اليوم، سجل الوزن والتكرارات، وغادي تشوف هنا الغراف والأرقام القياسية.": "Open today's session, log the weight and reps, and your charts and records show up here.",
+"سير لحصة اليوم": "Go to today's session",
+"سيري اليوم": "sets today",
+"سيري واحد اليوم": "set today",
+"سيريين اليوم": "2 sets today",
+"سيريات اليوم": "sets today",
+"أسابيع متتالية": "week streak",
+"أسبوع متتالي": "week streak",
+"أسبوعين متتاليين": "2-week streak",
+"يوم هاد الأسبوع": "day this week",
+"يومين هاد الأسبوع": "2 days this week",
+"1RM تقديري": "estimated 1RM"
 };

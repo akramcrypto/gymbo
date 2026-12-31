@@ -105,6 +105,9 @@
     [/^التكرارات ديال المجموعة (\d+)$/, function (m) { return "Reps for set " + m[1]; }],
     [/^(\d+) أسبوع متتالي$/, function (m) { return m[1] + "-week streak"; }],
     [/^(\d+) أسابيع متتالية$/, function (m) { return m[1] + "-week streak"; }],
+    [/^· (.+)$/, function (m) { return "· " + tr(m[1]); }],
+    [/^1RM ~(\d+(?:\.\d+)?) كغ$/, function (m) { return "1RM ~" + m[1] + " kg"; }],
+    [/^1RM ~(\d+(?:\.\d+)?) كغ \(كان ~(\d+(?:\.\d+)?) كغ\)$/, function (m) { return "1RM ~" + m[1] + " kg (was ~" + m[2] + " kg)"; }],
     [/^(.+) · (.+)$/, function (m) { var a = tr(m[1]), b = tr(m[2]); return a === b ? a : a + " · " + b; }]
   ];
 

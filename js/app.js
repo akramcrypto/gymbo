@@ -1262,6 +1262,10 @@
     return v + " تمرين مسجل";
   }
   const weeksStreak = (n) => (n === 1 ? "أسبوع متتالي" : n === 2 ? "أسبوعين متتاليين" : n >= 3 && n <= 10 ? n + " أسابيع متتالية" : n + " أسبوع متتالي");
+  /* the label under a stat number, so the noun agrees with the number shown above it */
+  const weeksLabel = (n) => { const v = Math.abs(Number(n) || 0); return v === 1 ? "أسبوع متتالي" : v === 2 ? "أسبوعين متتاليين" : v >= 3 && v <= 10 ? "أسابيع متتالية" : v === 0 ? "أسابيع متتالية" : "أسبوع متتالي"; };
+  const daysLabel = (n) => { const v = Math.abs(Number(n) || 0); return v === 1 ? "يوم هاد الأسبوع" : v === 2 ? "يومين هاد الأسبوع" : v >= 3 && v <= 10 ? "أيام هاد الأسبوع" : v === 0 ? "أيام هاد الأسبوع" : "يوم هاد الأسبوع"; };
+  const setsLabel = (n) => { const v = Math.abs(Number(n) || 0); return v === 1 ? "سيري واحد اليوم" : v === 2 ? "سيريين اليوم" : v >= 3 && v <= 10 ? "سيريات اليوم" : "سيري اليوم"; };
 
   /* every day he actually put numbers in for one exercise */
   function exDays(id) {
@@ -1469,9 +1473,9 @@
       </section>
       ${nextCard()}
       <div class="stats">
-        <a class="stat glass" href="#progress" style="text-decoration:none;color:inherit"><b class="num">${done.sets}</b><span>سيري اليوم</span></a>
-        <div class="stat glass"><b class="num">${st.cur}</b><span>أسابيع متتالية</span></div>
-        <div class="stat glass"><b class="num">${progressTotals().days}</b><span>أيام هاد الأسبوع</span></div>
+        <a class="stat glass" href="#progress" style="text-decoration:none;color:inherit"><b class="num">${done.sets}</b><span>${setsLabel(done.sets)}</span></a>
+        <div class="stat glass"><b class="num">${st.cur}</b><span>${weeksLabel(st.cur)}</span></div>
+        <div class="stat glass"><b class="num">${progressTotals().days}</b><span>${daysLabel(progressTotals().days)}</span></div>
       </div>
       ${footerNote()}`;
     }
@@ -1496,7 +1500,7 @@
     ${activeBar(s.id)}
     <div class="section-head"><div><h2>تمارين اليوم</h2><p>${esc(frs)}</p></div><a class="pill green" href="#session/${esc(s.id)}">تفاصيل</a></div>
     <div class="machines" id="ex-list"><div class="ex-skel">كنحمّلو التمارين…</div></div>
-    ${list.length > 1 ? `<p style="color:var(--muted-2);font-size:11.5px;margin:14px 4px">عندك ${arCount(list.length, "session")} اليوم — هادي أول وحدة.</p>` : ""}
+    ${list.length > 1 ? `<p style="color:var(--muted-2);font-size:12px;margin:14px 4px">عندك ${arCount(list.length, "session")} اليوم — هادي أول وحدة.</p>` : ""}
     ${footerNote()}`;
   }
 
@@ -1561,7 +1565,7 @@
       ${st.cur ? `<span class="streak">${flameSVG()} ${weeksAr(st.cur)}</span>` : ""}
     </div>
     <div class="stats">
-      <div class="stat glass"><b class="num">${tot.days}</b><span>أيام هاد الأسبوع</span></div>
+      <div class="stat glass"><b class="num">${tot.days}</b><span>${daysLabel(tot.days)}</span></div>
       <div class="stat glass"><b class="num">${tot.sets}</b><span>سيري هاد الأسبوع</span></div>
       <div class="stat glass"><b class="num">${kiloText(tot.vol)}</b><span>كغ مجموع</span></div>
     </div>`;
@@ -1908,7 +1912,7 @@
     <div class="week glass">
       ${D.daysShort.map((d, i) => `<div class="day ${byDay[i] ? "has" : ""} ${i === today ? "today" : ""}"><b>${d}</b><span>${byDay[i] || "—"}</span></div>`).join("")}
     </div>
-    ${hasExample ? `<p style="color:var(--muted-2);font-size:11.5px;margin:0 4px 10px">هاذي حصص أمثلة. بدّلها ولا زيد حصصك.</p>` : ""}
+    ${hasExample ? `<p style="color:var(--muted-2);font-size:12px;margin:0 4px 10px">هاذي حصص أمثلة. بدّلها ولا زيد حصصك.</p>` : ""}
     ${state.sessions.length ? D.days.map((dn, i) => {
       const list = state.sessions.filter((s) => s.day === i).sort((a, b) => a.time.localeCompare(b.time));
       if (!list.length) return "";
@@ -1940,7 +1944,7 @@
       </div>
       ${state.settings.pushError ? `<p class="push-warn">ما قدرناش نسجلو التذكير ديال التطبيق المسدود (الإعداد مازال ما كملش). استعمل "زيد الحصص فتقويم التيليفون (.ics)" — هي كتفكرك حتى إلا كان التطبيق مسدود.</p>` : ""}
       <button class="btn btn-ghost btn-sm" id="export-ics" type="button" style="width:100%;margin-top:8px">زيد الحصص فتقويم التيليفون (.ics)</button>
-      <p style="color:var(--muted-2);font-size:11px;margin:12px 2px 0;line-height:1.8">الإشعار كيخدم ملي التطبيق محلول ولا مثبّت. إلا بغيتي تنبيه ديما، زيد الحصص فتقويم التيليفون — هي اللي كتفكرك حتى إلا كان التطبيق مسدود.</p>
+      <p style="color:var(--muted-2);font-size:12px;margin:12px 2px 0;line-height:1.8">الإشعار كيخدم ملي التطبيق محلول ولا مثبّت. إلا بغيتي تنبيه ديما، زيد الحصص فتقويم التيليفون — هي اللي كتفكرك حتى إلا كان التطبيق مسدود.</p>
     </div>
     ${footerNote()}`;
   }
@@ -2190,7 +2194,7 @@
     const li = ANATOMY_CREDIT.files.map((r) => `<li><b>${esc(r.m)}</b> — ${esc(r.view)} · <a href="${esc(r.u)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(r.u.replace("https://commons.wikimedia.org/wiki/File:", ""))}</a></li>`).join("");
     const based = ANATOMY_CREDIT.basedOn.map((b) => `<a href="${esc(b.url)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(b.name)}</a> · ${esc(b.license)}`).join(" + ");
     box.innerHTML = `<label>رسومات التشريح (${ANATOMY_CREDIT.files.length})</label><ul class="credits-list">${li}</ul>
-      <p style="color:var(--muted-2);font-size:11.5px;line-height:1.9">المصدر: <a href="${esc(ANATOMY_CREDIT.repo)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(ANATOMY_CREDIT.source)}</a> · الرخصة: <a href="${esc(ANATOMY_CREDIT.licenseUrl)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(ANATOMY_CREDIT.license)}</a><br>مبني على: ${based}<br>${esc(ANATOMY_CREDIT.note)}</p>`;
+      <p style="color:var(--muted-2);font-size:12px;line-height:1.9">المصدر: <a href="${esc(ANATOMY_CREDIT.repo)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(ANATOMY_CREDIT.source)}</a> · الرخصة: <a href="${esc(ANATOMY_CREDIT.licenseUrl)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(ANATOMY_CREDIT.license)}</a><br>مبني على: ${based}<br>${esc(ANATOMY_CREDIT.note)}</p>`;
   }
 
   function creditsSheet() {
@@ -2212,7 +2216,7 @@
         const li = keys.map((k) => `<li><b>${esc(rows[k].t)}</b> — ${esc(j.author)} · ${esc(j.license)}</li>`).join("");
         box.innerHTML = `
           <div class="field"><label>رسومات التمارين (${keys.length})</label><ul class="credits-list">${li}</ul></div>
-          <p style="color:var(--muted-2);font-size:11.5px;line-height:1.9">المصدر: <a href="${esc(j.dataset)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(j.dataset)}</a> · الرخصة: <a href="${esc(j.license_url)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(j.license)}</a></p>`;
+          <p style="color:var(--muted-2);font-size:12px;line-height:1.9">المصدر: <a href="${esc(j.dataset)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(j.dataset)}</a> · الرخصة: <a href="${esc(j.license_url)}" target="_blank" rel="noopener" style="color:var(--violet-text)">${esc(j.license)}</a></p>`;
       })
       .catch(() => {
         const box = $("#credits-box");
@@ -2624,10 +2628,10 @@
       <a class="btn btn-primary btn-sm" id="p-apk" href="${APK_URL}" target="_blank" rel="noopener" style="width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
         حمّل التطبيق (APK)</a>
-      <p style="color:var(--muted-2);font-size:11px;margin:6px 2px 0;line-height:1.7">أندرويد 12 ولا فوق. الإصدار الجديد كيتنصب فوق القديم وبلا ما تضيع البيانات.</p>
+      <p style="color:var(--muted-2);font-size:12px;margin:6px 2px 0;line-height:1.7">أندرويد 12 ولا فوق. الإصدار الجديد كيتنصب فوق القديم وبلا ما تضيع البيانات.</p>
       <button class="btn btn-ghost btn-sm" id="p-install" type="button" style="width:100%;margin-top:8px">ثبّت التطبيق فالتيليفون</button>
       <button class="btn btn-ghost btn-sm" id="p-out" type="button" style="width:100%;margin-top:8px;color:#ff9a9a">خروج</button>
-      <p style="color:var(--muted-2);font-size:11px;margin-top:14px;line-height:1.9">البيانات ديالك كتتسجل فهاد التيليفون بوحدو. ما كاين حتى سيرفر كيقراها.</p>
+      <p style="color:var(--muted-2);font-size:12px;margin-top:14px;line-height:1.9">البيانات ديالك كتتسجل فهاد التيليفون بوحدو. ما كاين حتى سيرفر كيقراها.</p>
     `);
     $("#p-notify").addEventListener("click", async () => {
       if (state.settings.notify) { state.settings.notify = false; save(); closeSheet(); route(); }
