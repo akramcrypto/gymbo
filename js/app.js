@@ -1566,7 +1566,7 @@
     const head = `
     <div class="section-head" style="margin-top:6px">
       <div><span class="eyebrow">التقدم</span><h2>الأرقام ديالك</h2><p>${rows.length ? exRecorded(rows.length) : "ما سجلتي حتى سيري"}</p></div>
-      ${st.cur ? `<span class="streak">${flameSVG()} ${weeksAr(st.cur)}</span>` : ""}
+      ${st.cur ? `<span class="streak">${flameSVG()} <b class="num">${st.cur}</b> ${weeksLabel(st.cur)}</span>` : ""}
     </div>
     <div class="stats">
       <div class="stat glass"><b class="num">${tot.days}</b><span>${daysLabel(tot.days)}</span></div>
@@ -2746,7 +2746,7 @@
     const loadCoach = () => {
       if (window.__gymboCoach) return;
       const sc = document.createElement("script");
-      sc.src = "js/coach.js?v=16";
+      sc.src = "js/coach.js?v=17";
       sc.async = true;
       document.head.appendChild(sc);
     };

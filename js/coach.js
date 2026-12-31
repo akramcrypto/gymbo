@@ -1052,7 +1052,7 @@
     ".cretry{margin-top:9px;display:flex;gap:7px}" +
     ".cmsg.cerr{border-color:rgba(255,120,120,.35)}" +
     ".csrc{margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:var(--muted-2);letter-spacing:.2px}" +
-    ".cchips{display:flex;gap:7px;overflow-x:auto;padding:2px 14px 10px;scrollbar-width:none}" +
+    ".cchips{display:flex;gap:7px;overflow-x:auto;padding:2px 14px 10px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 12px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 12px),transparent 100%)}" +
     ".cchips::-webkit-scrollbar{display:none}" +
     ".cchip{white-space:nowrap;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--stroke);font-size:12px;color:var(--text)}" +
     ".cchip:hover{background:rgba(125,57,235,.16);border-color:rgba(125,57,235,.4)}" +
