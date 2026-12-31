@@ -191,6 +191,7 @@
     }
   }
   function save() {
+    if (isNativeApp()) setTimeout(() => { try { syncNativeReminders(); } catch (e) {} }, 400);
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked */ }
     if (state.settings && state.settings.push) setTimeout(syncPush, 400);
     cloudLogWrite();
@@ -499,6 +500,20 @@
     }
     const provider = new authMod.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
+    /* inside the app the popup can never open, so go straight to the redirect:
+       with the chrome user agent the whole Google flow stays in this webview and
+       comes back to https://localhost, where getRedirectResult picks it up */
+    if (isNativeApp()) {
+      try { sessionStorage.setItem("gymbo.auth.pending", String(Date.now())); } catch (e0) {}
+      authNote("كنفتحو صفحة Google…");
+      try { await authMod.signInWithRedirect(fbAuth, provider); return; }
+      catch (e2) {
+        try { sessionStorage.removeItem("gymbo.auth.pending"); } catch (e0) {}
+        authNote("ما قدرناش نفتحو صفحة Google. كمّل بلا حساب، ولا جرّب من الموقع.");
+        toast("الدخول بحساب Google ما خدمش. كمّل بلا حساب.");
+        return;
+      }
+    }
     try {
       await authMod.signInWithPopup(fbAuth, provider);
       return;
@@ -527,7 +542,55 @@
   /* ---------------- notifications ---------------- */
   const firedKey = (sid, d) => d + ":" + sid;
 
+  function nativeLN() {
+    try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null; } catch (e) { return null; }
+  }
+  let remindersBusy = false;
+  async function syncNativeReminders() {
+    if (!isNativeApp()) return;
+    const LN = nativeLN();
+    if (!LN || remindersBusy) return;
+    remindersBusy = true;
+    try {
+      try {
+        const pend = await LN.getPending();
+        const list = (pend && pend.notifications) || [];
+        if (list.length) await LN.cancel({ notifications: list.map((n) => ({ id: n.id })) });
+      } catch (e) {}
+      if (!state.settings || !state.settings.notify) return;
+      const out = [];
+      (state.sessions || []).forEach((s, i) => {
+        const parts = String(s.time || "18:30").split(":");
+        const hh = parseInt(parts[0], 10), mm = parseInt(parts[1], 10);
+        if (!isFinite(hh) || !isFinite(mm)) return;
+        out.push({
+          id: 1000 + i,
+          title: "وقت الحصة",
+          body: (sessionTitle(s) || "حصة") + " — " + s.time,
+          schedule: { on: { weekday: (Number(s.day) % 7) + 1, hour: hh, minute: mm }, repeats: true, allowWhileIdle: true },
+          smallIcon: "ic_stat_gymbo",
+          iconColor: "#C6FF33"
+        });
+      });
+      if (out.length) await LN.schedule({ notifications: out });
+    } catch (e) { /* nothing scheduled is not fatal */ }
+    finally { remindersBusy = false; }
+  }
   async function enableNotifications() {
+    if (isNativeApp()) {
+      const LN = nativeLN();
+      if (!LN) { toast("الإشعارات ما تحمّلاتش فهاد النسخة."); return false; }
+      try {
+        let p = await LN.checkPermissions();
+        if (p.display !== "granted") p = await LN.requestPermissions();
+        if (p.display !== "granted") { toast("الإشعارات ممنوعة. فعّلها من إعدادات التيليفون."); return false; }
+      } catch (e) { toast("ما قدرناش نفعّلو الإشعارات."); return false; }
+      state.settings.notify = true;
+      save();
+      await syncNativeReminders();
+      toast("الإشعارات مفعّلة. غادي نفكرك فكل حصة.");
+      return true;
+    }
     if (!("Notification" in window)) { toast("التيليفون ما كيدعمش الإشعارات."); return false; }
     let perm = Notification.permission;
     if (perm !== "granted") {
@@ -544,6 +607,10 @@
   }
 
   function showNotification(title, body) {
+    if (isNativeApp()) {
+      const LN = nativeLN();
+      if (LN) { try { LN.schedule({ notifications: [{ id: Math.floor(Date.now() / 1000) % 100000, title: title, body: body, smallIcon: "ic_stat_gymbo", iconColor: "#C6FF33" }] }); } catch (e) {} return; }
+    }
     if (!("Notification" in window) || Notification.permission !== "granted") return;
     const opts = {
       body: body,
@@ -1478,7 +1545,7 @@
       ${nextCard()}
       <div class="stats">
         <a class="stat glass" href="#progress" style="text-decoration:none;color:inherit"><b class="num">${done.sets}</b><span>${setsLabel(done.sets)}</span></a>
-        <div class="stat glass"><b class="num">${st.cur}</b><span>${weeksLabel(st.cur)}</span></div>
+        <div class="stat glass"><b class="num">${st.cur ? st.cur : "—"}</b><span>${st.cur ? weeksLabel(st.cur) : "أسابيع متتالية"}</span></div>
         <div class="stat glass"><b class="num">${progressTotals().days}</b><span>${daysLabel(progressTotals().days)}</span></div>
       </div>
       ${footerNote()}`;

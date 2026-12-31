@@ -811,3 +811,6 @@ a.next-link{min-width:44px}
 #plate-target{min-height:44px}
 .session-actions button{min-width:44px;min-height:44px}
 .segmented button{min-width:44px}
+
+/* build 8: keep the fixed toast clear of the last content (credits) */
+#view{padding-bottom:88px}
