@@ -457,7 +457,7 @@
       var t = tech[row.id] || null;
       var html = "<b>" + esc(row.ar) + "</b><br>" +
         w(muscleName(row.muscle)) + " · " + w(row.eq) + "<br>" +
-        '<span style="color:var(--muted-2);font-size:11px">' + esc(row.en) + "</span>";
+        '<span style="color:var(--muted-2);font-size:12px">' + esc(row.en) + "</span>";
       if (t && t[0] && t[0].length) {
         html += "<ol>" + t[0].map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>";
         if (t[1]) html += "<b>" + esc(L("نقطة مهمة", "One thing to watch")) + ":</b> " + esc(t[1]);
@@ -528,7 +528,7 @@
     html += "<ul>" + sorted.map(function (r) {
       return "<li><b>" + esc(r.name) + "</b> — " + r.kcal + " kcal · " +
         esc(L("بروتين ", "protein ")) + r.protein + "g · " + esc(L("كارب ", "carbs ")) + r.carbs + "g<br>" +
-        '<span style="color:var(--muted-2);font-size:11px">' + w(r.when || "") + "</span></li>";
+        '<span style="color:var(--muted-2);font-size:12px">' + w(r.when || "") + "</span></li>";
     }).join("") + "</ul>" +
       esc(L("كل الوصفات فصفحة الماكلة.", "All of them are on the food page.")) +
       srcLine([SRC.food()]);
@@ -722,7 +722,7 @@
         var missTxt = missing.slice(0, 4).join(" · ") + (missing.length > 4 ? " +" + (missing.length - 4) : "");
         return "<li><b>" + esc(x.r.name) + "</b> — " + x.r.kcal + " kcal · " +
           esc(L("بروتين ", "protein ")) + x.r.protein + "g<br>" +
-          '<span style="color:var(--muted-2);font-size:11px">' +
+          '<span style="color:var(--muted-2);font-size:12px">' +
           esc(L("عندك: ", "you have: ")) + esc(x.hit.map(function (i) { return i.label; }).join(" · ")) +
           (missing.length ? "<br>" + esc(L("ناقص: ", "missing: ")) + esc(missTxt) : "") +
           "</span></li>";
@@ -1041,7 +1041,7 @@
     ".coach-head .coach-ico{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:rgba(125,57,235,.18);border:1px solid rgba(198,255,51,.28);color:var(--lime)}" +
     ".coach-head .coach-ico svg{width:18px;height:18px}" +
     ".coach-head h2{margin:0;font-size:14.5px;line-height:1.2}" +
-    ".coach-head p{margin:1px 0 0;font-size:10.5px;color:var(--muted-2)}" +
+    ".coach-head p{margin:1px 0 0;font-size:12px;color:var(--muted-2)}" +
     ".coach-head .coach-x{margin-inline-start:auto}" +
     ".cwait{opacity:.55}.cdots{letter-spacing:2px}" +".coach-log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 6px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}" +".coach-log::-webkit-scrollbar{width:6px}" +".coach-log::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}" +
     ".cmsg{max-width:90%;padding:10px 13px;border-radius:16px;font-size:13px;line-height:1.8;word-break:break-word}" +
@@ -1051,10 +1051,10 @@
     ".cmsg li{margin:3px 0}" +
     ".cretry{margin-top:9px;display:flex;gap:7px}" +
     ".cmsg.cerr{border-color:rgba(255,120,120,.35)}" +
-    ".csrc{margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.08);font-size:10px;color:var(--muted-2);letter-spacing:.2px}" +
+    ".csrc{margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:var(--muted-2);letter-spacing:.2px}" +
     ".cchips{display:flex;gap:7px;overflow-x:auto;padding:2px 14px 10px;scrollbar-width:none}" +
     ".cchips::-webkit-scrollbar{display:none}" +
-    ".cchip{white-space:nowrap;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--stroke);font-size:11.5px;color:var(--text)}" +
+    ".cchip{white-space:nowrap;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--stroke);font-size:12px;color:var(--text)}" +
     ".cchip:hover{background:rgba(125,57,235,.16);border-color:rgba(125,57,235,.4)}" +
     ".coach-form{display:flex;gap:8px;align-items:center;padding:9px 13px calc(13px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--stroke)}" +
     ".coach-form input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--stroke);border-radius:14px;padding:12px 14px;font-size:14px;color:#fff}" +

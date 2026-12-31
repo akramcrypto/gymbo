@@ -2051,5 +2051,6 @@ window.EN = {
 "أسبوعين متتاليين": "2-week streak",
 "يوم هاد الأسبوع": "day this week",
 "يومين هاد الأسبوع": "2 days this week",
-"1RM تقديري": "estimated 1RM"
+"1RM تقديري": "estimated 1RM",
+"تمرينين مسجلين": "2 exercises logged"
 };

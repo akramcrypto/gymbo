@@ -1263,9 +1263,13 @@
   }
   const weeksStreak = (n) => (n === 1 ? "أسبوع متتالي" : n === 2 ? "أسبوعين متتاليين" : n >= 3 && n <= 10 ? n + " أسابيع متتالية" : n + " أسبوع متتالي");
   /* the label under a stat number, so the noun agrees with the number shown above it */
-  const weeksLabel = (n) => { const v = Math.abs(Number(n) || 0); return v === 1 ? "أسبوع متتالي" : v === 2 ? "أسبوعين متتاليين" : v >= 3 && v <= 10 ? "أسابيع متتالية" : v === 0 ? "أسابيع متتالية" : "أسبوع متتالي"; };
-  const daysLabel = (n) => { const v = Math.abs(Number(n) || 0); return v === 1 ? "يوم هاد الأسبوع" : v === 2 ? "يومين هاد الأسبوع" : v >= 3 && v <= 10 ? "أيام هاد الأسبوع" : v === 0 ? "أيام هاد الأسبوع" : "يوم هاد الأسبوع"; };
-  const setsLabel = (n) => { const v = Math.abs(Number(n) || 0); return v === 1 ? "سيري واحد اليوم" : v === 2 ? "سيريين اليوم" : v >= 3 && v <= 10 ? "سيريات اليوم" : "سيري اليوم"; };
+  /* the card already prints the number, so the label never repeats it:
+     Arabic gets the plain label, English gets the plural that agrees with the number */
+  const isEN = () => { try { return ((window.I18N && window.I18N.lang) || localStorage.getItem("gymbo.lang")) === "en"; } catch (e) { return false; } };
+  const weeksLabel = (n) => isEN() ? "week streak" : "أسابيع متتالية";
+  const daysLabel = (n) => isEN() ? (Math.abs(Number(n) || 0) === 1 ? "day this week" : "days this week") : "أيام هاد الأسبوع";
+  const setsLabel = (n) => isEN() ? (Math.abs(Number(n) || 0) === 1 ? "set today" : "sets today") : "سيري اليوم";
+  const weekSetsLabel = (n) => isEN() ? (Math.abs(Number(n) || 0) === 1 ? "set this week" : "sets this week") : "سيري هاد الأسبوع";
 
   /* every day he actually put numbers in for one exercise */
   function exDays(id) {
@@ -1566,7 +1570,7 @@
     </div>
     <div class="stats">
       <div class="stat glass"><b class="num">${tot.days}</b><span>${daysLabel(tot.days)}</span></div>
-      <div class="stat glass"><b class="num">${tot.sets}</b><span>سيري هاد الأسبوع</span></div>
+      <div class="stat glass"><b class="num">${tot.sets}</b><span>${weekSetsLabel(tot.sets)}</span></div>
       <div class="stat glass"><b class="num">${kiloText(tot.vol)}</b><span>كغ مجموع</span></div>
     </div>`;
     if (!rows.length) {
@@ -2742,7 +2746,7 @@
     const loadCoach = () => {
       if (window.__gymboCoach) return;
       const sc = document.createElement("script");
-      sc.src = "js/coach.js?v=15";
+      sc.src = "js/coach.js?v=16";
       sc.async = true;
       document.head.appendChild(sc);
     };
