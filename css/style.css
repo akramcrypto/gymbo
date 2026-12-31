@@ -785,7 +785,7 @@ a.pill{min-height:44px;padding:0 14px;display:inline-flex;align-items:center}
 /* the chip must never clip its label: the actions row and the chip stop shrinking, the label keeps its own width */
 .top-actions{flex:0 0 auto}
 .profile-chip{flex:0 0 auto;max-width:none;min-height:44px;padding:4px 16px 4px 4px;font-size:14px}
-.profile-chip #profile-name{flex:0 0 auto;min-width:max-content;max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;line-height:1.5;letter-spacing:.2px;padding-inline:1px 6px;min-width:2.8em}
+.profile-chip #profile-name{flex:0 0 auto;min-width:max-content;max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;line-height:1.5;letter-spacing:.2px;padding-inline:1px 6px;min-width:3.6em}
 .profile-chip img{width:34px;height:34px;flex:0 0 34px}
 /* every tappable thing is at least 44x44 */
 .brand{min-height:44px;padding:9px 2px}

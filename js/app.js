@@ -300,13 +300,23 @@
     el.textContent = msg;
     el.style.color = "#b79bff";
   }
+  function setTitle() {
+    try { document.title = isEN() ? "gymbo — your gym companion" : "gymbo — رفيقك فالجيم"; } catch (e) {}
+  }
   function showApp() {
+    setTitle();
     $("#auth").hidden = true;
     $("#shell").hidden = false;
     paintProfile();
     route();
   }
 
+  /* initials on a solid fill, as a data uri so it can never 404 */
+  function avatarFallback(name) {
+    const letter = String(name || "أ").trim().charAt(0).toUpperCase() || "أ";
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#7D39EB"/><text x="32" y="42" text-anchor="middle" font-family="system-ui,sans-serif" font-size="30" font-weight="700" fill="#ffffff">' + letter + "</text></svg>";
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
   function paintProfile() {
     const p = state.profile || {};
     const name = (p.name || "أنا").split(" ")[0];
@@ -316,8 +326,9 @@
       av.src = p.photo;
       av.alt = name;
     } else {
-      av.removeAttribute("src");
-      av.alt = "";
+      /* never leave a src-less img: it paints as a broken-image box on android */
+      av.src = avatarFallback(name);
+      av.alt = name;
       av.style.background = "linear-gradient(135deg,#7d39eb,#2a1160)";
     }
   }
@@ -587,19 +598,33 @@
         if (list.length) await LN.cancel({ notifications: list.map((n) => ({ id: n.id })) });
       } catch (e) {}
       if (!state.settings || !state.settings.notify) return;
+      /* android 12+ turns a weekly repeat into an inexact alarm that doze can push
+         back a long way, so schedule the next few occurrences as one-shots and top
+         them up every time the app opens */
       const out = [];
+      const nTitle = isEN() ? "Session time" : "وقت الحصة";
+      const nEmpty = isEN() ? "Session" : "حصة";
+      const now = Date.now();
       (state.sessions || []).forEach((s, i) => {
         const parts = String(s.time || "18:30").split(":");
         const hh = parseInt(parts[0], 10), mm = parseInt(parts[1], 10);
         if (!isFinite(hh) || !isFinite(mm)) return;
-        out.push({
-          id: 1000 + i,
-          title: "وقت الحصة",
-          body: (sessionTitle(s) || "حصة") + " — " + s.time,
-          schedule: { on: { weekday: (Number(s.day) % 7) + 1, hour: hh, minute: mm }, repeats: true, allowWhileIdle: true },
-          smallIcon: "ic_stat_gymbo",
-          iconColor: "#C6FF33"
-        });
+        const day = Number(s.day) % 7;
+        for (let k = 0; k < 4; k++) {
+          const d = new Date();
+          d.setHours(hh, mm, 0, 0);
+          const delta = (day - d.getDay() + 7) % 7;
+          d.setDate(d.getDate() + delta + k * 7);
+          if (d.getTime() <= now + 60000) continue;
+          out.push({
+            id: 1000 + i * 10 + k,
+            title: nTitle,
+            body: (sessionTitle(s) || nEmpty) + " — " + s.time,
+            schedule: { at: d, allowWhileIdle: true },
+            smallIcon: "ic_stat_gymbo",
+            iconColor: "#C6FF33"
+          });
+        }
       });
       if (out.length) await LN.schedule({ notifications: out });
     } catch (e) {
@@ -616,6 +641,14 @@
       try {
         let p = await LN.checkPermissions();
         if (p.display !== "granted") p = await LN.requestPermissions();
+        /* exact alarms need their own grant on android 13+; without it the
+           reminder still fires, just not to the minute */
+        try {
+          if (typeof LN.checkExactNotificationSetting === "function") {
+            const ex = await LN.checkExactNotificationSetting();
+            if (ex && ex.exact_alarm !== "granted" && typeof LN.changeExactNotificationSetting === "function") await LN.changeExactNotificationSetting();
+          }
+        } catch (eEx) { /* refused: reminders stay inexact rather than not at all */ }
         if (p.display !== "granted") { toast("الإشعارات ممنوعة. فعّلها من إعدادات التيليفون."); return false; }
       } catch (e) { toast("ما قدرناش نفعّلو الإشعارات."); return false; }
       state.settings.notify = true;
@@ -874,7 +907,7 @@
     return `<a class="muscle" href="#muscle/${m.id}">
       <img src="${m.img}" alt="${esc(m.ar)}" width="${m.imgW || 400}" height="${m.imgH || 500}" loading="lazy" decoding="async">
       <div class="muscle-body">
-        <div class="fr">${esc(m.fr)}</div>
+        ${isEN() ? "" : `<div class="fr">${esc(m.fr)}</div>`}
         <h3>${esc(m.ar)}</h3>
         <div class="meta"><span class="pill">${CAT.counts[m.id] ? arCount(CAT.counts[m.id], "exercise") : "…"}</span></div>
       </div>
@@ -1826,7 +1859,7 @@
     return `<article class="machine" data-machine="${i}" data-id="${id}">
       <button class="machine-head" type="button" aria-expanded="false">
         ${thumb ? `<img class="machine-thumb" src="${thumb}" alt="" width="146" height="154" loading="lazy" decoding="async">` : `<span class="machine-ico">${iconFor(i)}</span>`}
-        <span class="machine-titles"><h3>${esc(ar)}</h3><span>${esc(en)}</span></span>
+        <span class="machine-titles"><h3>${esc(isEN() ? en : ar)}</h3>${isEN() ? "" : `<span>${esc(en)}</span>`}</span>
         <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <div class="machine-body"><div class="machine-inner">${inner || `<div class="ex-skel">كنحمّلو الشرح…</div>`}</div></div>
@@ -2044,7 +2077,7 @@
       <button class="btn btn-ghost btn-sm" id="test-notify" type="button" style="width:100%">جرّب إشعار دابا</button>
       <div class="switch" style="margin-top:12px">
         <div><b>تذكير والتطبيق مسدود</b><span>${state.settings.push ? "مفعّل — كيوصلك إشعار حتى إلا كان التطبيق مسدود" : "تفعيلو باش الإشعار يوصلك حتى إلا كان التطبيق مسدود"}</span></div>
-        <button class="toggle ${state.settings.push ? "on" : ""}" id="toggle-push" type="button" aria-label="تذكير والتطبيق مسدود" aria-pressed="${!!state.settings.push}"></button>
+        ${isNativeApp() ? "" : `<button class="toggle ${state.settings.push ? "on" : ""}" id="toggle-push" type="button" aria-label="تذكير والتطبيق مسدود" aria-pressed="${!!state.settings.push}"></button>`}
       </div>
       ${state.settings.pushError ? `<p class="push-warn">ما قدرناش نسجلو التذكير ديال التطبيق المسدود (الإعداد مازال ما كملش). استعمل "زيد الحصص فتقويم التيليفون (.ics)" — هي كتفكرك حتى إلا كان التطبيق مسدود.</p>` : ""}
       <button class="btn btn-ghost btn-sm" id="export-ics" type="button" style="width:100%;margin-top:8px">زيد الحصص فتقويم التيليفون (.ics)</button>
@@ -2846,7 +2879,7 @@
     const loadCoach = () => {
       if (window.__gymboCoach) return;
       const sc = document.createElement("script");
-      sc.src = "js/coach.js?v=17";
+      sc.src = "js/coach.js?v=18";
       sc.async = true;
       document.head.appendChild(sc);
     };
