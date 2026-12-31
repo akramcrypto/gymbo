@@ -15,6 +15,8 @@
   /* the APK lives on one permanent URL: it always serves the newest release */
   const APK_URL = "https://github.com/akramcrypto/gymbo/releases/latest/download/gymbo.apk";
   const REPO_API = "https://api.github.com/repos/akramcrypto/gymbo/releases/latest";
+  /* the web client id of the Firebase project: the id token audience Firebase expects */
+  const GOOGLE_WEB_CLIENT_ID = "175753868455-r0bfommsrqmj9msu7ubpu2grqkca1q4r.apps.googleusercontent.com";
   function isNativeApp() {
     try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
   }
@@ -500,9 +502,36 @@
     }
     const provider = new authMod.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    /* inside the app the popup can never open, so go straight to the redirect:
-       with the chrome user agent the whole Google flow stays in this webview and
-       comes back to https://localhost, where getRedirectResult picks it up */
+    /* inside the app: native Google sign-in. The account picker is drawn by the
+       platform, the id token comes back here, and Firebase finishes it with
+       signInWithCredential. No browser, no redirect, no white page. */
+    if (isNativeApp()) {
+      const GA = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth) || null;
+      if (GA) {
+        try {
+          authNote("كنفتحو اختيار الحساب…");
+          await GA.init({ clientId: GOOGLE_WEB_CLIENT_ID, scopes: ["profile", "email"], grantOfflineAccess: false });
+          const gUser = await GA.signIn();
+          const idToken = gUser && gUser.authentication && gUser.authentication.idToken;
+          if (!idToken) throw new Error("no-id-token");
+          await authMod.signInWithCredential(fbAuth, authMod.GoogleAuthProvider.credential(idToken));
+          return;
+        } catch (eg) {
+          const msg = String((eg && (eg.code || eg.message)) || eg);
+          try { noteError("google native", eg); } catch (e0) {}
+          if (/10|DEVELOPER_ERROR/i.test(msg)) {
+            authNote("Google مازال ما تعرّفش على التطبيق. عاود جرّب من بعد شي دقايق — إلا بقا الحال قول ليا.");
+          } else if (/12501|cancel|SIGN_IN_CANCELLED/i.test(msg)) {
+            authNote("ما اخترتيش حساب. عاود جرّب، ولا كمّل بلا حساب.");
+          } else {
+            authNote("الدخول بحساب Google ما كملش. عاود جرّب، ولا كمّل بلا حساب.");
+          }
+          return;
+        }
+      }
+    }
+    /* no native plugin available: the redirect is the last resort, and it must
+       always come back to the auth screen rather than leaving him on a blank page */
     if (isNativeApp()) {
       try { sessionStorage.setItem("gymbo.auth.pending", String(Date.now())); } catch (e0) {}
       authNote("كنفتحو صفحة Google…");
@@ -573,7 +602,11 @@
         });
       });
       if (out.length) await LN.schedule({ notifications: out });
-    } catch (e) { /* nothing scheduled is not fatal */ }
+    } catch (e) {
+      /* a reminder that fails must leave a trace, not vanish silently */
+      try { noteError("reminders", e); } catch (e2) {}
+      try { toast("ما قدرناش نبرمجو التذكير. عاود فعّل الإشعارات."); } catch (e3) {}
+    }
     finally { remindersBusy = false; }
   }
   async function enableNotifications() {
