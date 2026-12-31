@@ -1266,7 +1266,7 @@
   /* the card already prints the number, so the label never repeats it:
      Arabic gets the plain label, English gets the plural that agrees with the number */
   const isEN = () => { try { return ((window.I18N && window.I18N.lang) || localStorage.getItem("gymbo.lang")) === "en"; } catch (e) { return false; } };
-  const weeksLabel = (n) => { const v = Math.abs(Number(n) || 0); if (isEN()) return "week streak"; return v === 1 || v >= 11 ? "أسبوع متتالي" : "أسابيع متتالية"; };
+  const weeksLabel = (n) => { const v = Math.abs(Number(n) || 0); if (isEN()) return v === 1 ? "week" : "weeks"; return v === 1 || v >= 11 ? "أسبوع متتالي" : "أسابيع متتالية"; };
   const daysLabel = (n) => { const v = Math.abs(Number(n) || 0); if (isEN()) return v === 1 ? "day this week" : "days this week"; return v === 1 || v >= 11 ? "يوم هاد الأسبوع" : "أيام هاد الأسبوع"; };
   const setsLabel = (n) => isEN() ? (Math.abs(Number(n) || 0) === 1 ? "set today" : "sets today") : "سيري اليوم";
   const weekSetsLabel = (n) => isEN() ? (Math.abs(Number(n) || 0) === 1 ? "set this week" : "sets this week") : "سيري هاد الأسبوع";
