@@ -873,3 +873,9 @@ body::before{
 .tabbar{background:rgba(9,9,14,.96);-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%)}
 /* a soft scrim under the floating nav so nothing reads in the gap beneath it */
 .nav-scrim{position:fixed;left:0;right:0;bottom:0;height:calc(104px + env(safe-area-inset-bottom,0px));z-index:49;pointer-events:none;background:linear-gradient(180deg,rgba(7,7,11,0),rgba(7,7,11,.94) 30%,#07070B 62%)}
+/* build 14: the coach is represented by its own logo, cut to the tile, on transparency */
+#coach-fab{background:none;border:0;box-shadow:none;padding:0;border-radius:18px}
+#coach-fab .coach-logo{width:52px;height:52px;display:block;border-radius:16px;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55))}
+#coach-fab:active{transform:scale(.95)}
+.coach-head .coach-ico{background:none;border:0;width:34px;height:34px;border-radius:11px}
+.coach-head .coach-ico .coach-mark{width:34px;height:34px;border-radius:11px;display:block}

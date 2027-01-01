@@ -1065,7 +1065,7 @@
     "@media (prefers-reduced-motion:reduce){.coach-panel{animation:none}}";
 
   /* his mark: cut from the file he sent, on transparency, drawn in the button's lime */
-  var MARK = '<img class="coach-mark" src="assets/img/coach-mark.png" alt="" width="20" height="20" decoding="async">';
+  var MARK = '<img class="coach-mark" src="assets/img/coach-logo.png" alt="" width="34" height="34" decoding="async">';
   var SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h13M11 5l7 7-7 7"/></svg>';
 
   var el = {};
@@ -1083,27 +1083,13 @@
     b.id = "coach-fab";
     b.setAttribute("aria-label", L("المدرب", "Coach"));
     b.setAttribute("title", L("المدرب", "Coach"));
-    b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l1.9 5.1 5.1 1.9-5.1 1.9L12 16.6l-1.9-5.1L5 9.6l5.1-1.9z"/><path d="M18.4 14.9l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></svg>';
+    b.innerHTML = '<img class="coach-logo" src="assets/img/coach-logo.png" alt="" width="52" height="52" decoding="async">';
     b.addEventListener("click", open);
     /* the coach is a floating button on its own, never a chip wedged into the
        header between the language button and the wordmark */
     b.className = "coach-fab";
     document.body.appendChild(b);
     el.fab = b;
-    /* a one-time label so the lime button does not read as decoration */
-    try {
-      if (!localStorage.getItem("gymbo.coachHint")) {
-        var hint = document.createElement("button");
-        hint.type = "button";
-        hint.className = "coach-hint";
-        hint.id = "coach-hint";
-        hint.textContent = L("سول المدرب", "Ask the coach");
-        hint.addEventListener("click", function () { open(); killHint(); });
-        document.body.appendChild(hint);
-        el.hint = hint;
-        setTimeout(killHint, 9000);
-      }
-    } catch (e) {}
     return b;
   }
   function killHint() {
