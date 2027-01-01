@@ -891,3 +891,8 @@ body.in-session #coach-fab{display:none}
 .day.has{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#f0f1f5}
 .tip{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#d9dbe4}
 .tip svg{color:var(--lime)}
+/* build 14 pass 2: the sticky header stops letting body text read through it,
+   and the home list keeps its last row clear of the coach button */
+.topbar.glass{background:rgba(9,9,14,.92);-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%)}
+#today #ex-list{padding-bottom:96px}
+#view .machines{padding-bottom:112px}
