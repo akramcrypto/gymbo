@@ -819,3 +819,47 @@ a.next-link{min-width:44px}
 #coach-fab{position:fixed;z-index:55;inset-inline-end:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));width:50px;height:50px;min-width:50px;min-height:50px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,rgba(125,57,235,.97),rgba(76,31,174,.97));border:1px solid rgba(198,255,51,.55);color:#fff;box-shadow:0 0 0 5px rgba(0,0,0,.55),0 14px 34px -12px rgba(125,57,235,.95)}
 #coach-fab svg{width:23px;height:23px}
 #coach-fab[hidden]{display:none}
+
+/* ===== build 12: one accent, real glass, and a backdrop worth refracting =====
+   lime is the only action/state colour; violet drops to ambient light only.
+   glass needs structure behind it, so the page sits on a soft mesh instead of flat black. */
+body{background:#07070B}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(58% 42% at 78% -6%,rgba(198,255,51,.10),transparent 62%),
+    radial-gradient(52% 40% at 8% 12%,rgba(125,57,235,.13),transparent 66%),
+    radial-gradient(70% 50% at 50% 108%,rgba(125,57,235,.10),transparent 70%),
+    linear-gradient(180deg,#0A0A11,#07070B 42%,#08080D);
+}
+/* panels: low fill, one hairline of light on the top edge, a soft drop - no glow */
+.glass{
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.022));
+  border:1px solid rgba(255,255,255,.085);
+  box-shadow:0 1px 0 rgba(255,255,255,.10) inset,0 18px 44px -28px rgba(0,0,0,.95);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  backdrop-filter:blur(18px) saturate(140%);
+}
+/* the purple wash on cards muddied the surface: it is ambient now, barely there */
+.player::before{background:radial-gradient(120% 90% at 50% 0%,rgba(125,57,235,.07),transparent 60%)}
+.ex-photo{background:rgba(255,255,255,.02);border-color:rgba(255,255,255,.07)}
+/* nav: lime marks the active tab, no purple blob, no glow */
+.tab.active{color:var(--lime);background:none;position:relative}
+.tab.active svg{filter:none;transform:translateY(-1px)}
+.tab.active::after{content:"";position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:14px;height:2px;border-radius:2px;background:var(--lime)}
+.tab svg{stroke-width:1.7}
+/* the auth screen: white wordmark, not a violet one */
+.auth-title{background:linear-gradient(180deg,#fff,#e9e9f2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.auth-logo{background:radial-gradient(circle at 30% 20%,rgba(198,255,51,.16),rgba(198,255,51,.03));border-color:rgba(198,255,51,.28);box-shadow:none}
+/* credits: one quiet line, the detail lives behind the link */
+.footer-note{font-size:12px;line-height:1.7;color:var(--muted-2);opacity:.75;margin:26px 4px 6px;padding-top:0;border-top:0}
+.footer-note .credits-link{font-size:12px;padding:2px 4px;text-decoration:underline;text-underline-offset:3px}
+/* primary action is lime, everywhere: one accent for state and action */
+.btn-primary{background:linear-gradient(135deg,#D7FF5C,#C6FF33);color:#0C1200;box-shadow:0 10px 26px -14px rgba(198,255,51,.55)}
+.btn-primary:hover{box-shadow:0 14px 30px -14px rgba(198,255,51,.7)}
+.btn-primary svg{stroke:#0C1200}
+/* the coach button is the one floating control: lime, dark glyph, no halo */
+#coach-fab{background:linear-gradient(160deg,#D9FF66,#C6FF33);color:#0C1200;border:1px solid rgba(198,255,51,.9);box-shadow:0 12px 26px -14px rgba(198,255,51,.6)}
+#coach-fab svg,#coach-fab svg *{stroke:#0C1200;fill:none}
+/* the hero keeps one warm light, not two competing washes */
+.today-hero::before{background:radial-gradient(120% 140% at 100% 0%,rgba(198,255,51,.09),transparent 58%),radial-gradient(120% 140% at 0% 0%,rgba(125,57,235,.09),transparent 62%)}

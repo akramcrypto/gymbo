@@ -17,6 +17,15 @@
   const REPO_API = "https://api.github.com/repos/akramcrypto/gymbo/releases/latest";
   /* the web client id of the Firebase project: the id token audience Firebase expects */
   const GOOGLE_WEB_CLIENT_ID = "175753868455-r0bfommsrqmj9msu7ubpu2grqkca1q4r.apps.googleusercontent.com";
+  function nativePlugin(name) {
+    try {
+      const C = window.Capacitor;
+      if (!C) return null;
+      if (C.Plugins && C.Plugins[name]) return C.Plugins[name];
+      if (typeof C.registerPlugin === "function") return C.registerPlugin(name);
+    } catch (e) {}
+    return null;
+  }
   function isNativeApp() {
     try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
   }
@@ -517,10 +526,11 @@
        platform, the id token comes back here, and Firebase finishes it with
        signInWithCredential. No browser, no redirect, no white page. */
     if (isNativeApp()) {
-      const GA = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth) || null;
+      /* Capacitor only fills Plugins.X when the plugin's own JS has registered
+         itself, which a plain script page never does - register it by hand */
+      const GA = nativePlugin("GoogleAuth");
       if (GA) {
         try {
-          authNote("كنفتحو اختيار الحساب…");
           await GA.init({ clientId: GOOGLE_WEB_CLIENT_ID, scopes: ["profile", "email"], grantOfflineAccess: false });
           const gUser = await GA.signIn();
           const idToken = gUser && gUser.authentication && gUser.authentication.idToken;
@@ -541,18 +551,12 @@
         }
       }
     }
-    /* no native plugin available: the redirect is the last resort, and it must
-       always come back to the auth screen rather than leaving him on a blank page */
+    /* inside the app there is no browser hop: if the native plugin is somehow
+       missing we say so plainly instead of sending him to a page that cannot work */
     if (isNativeApp()) {
-      try { sessionStorage.setItem("gymbo.auth.pending", String(Date.now())); } catch (e0) {}
-      authNote("كنفتحو صفحة Google…");
-      try { await authMod.signInWithRedirect(fbAuth, provider); return; }
-      catch (e2) {
-        try { sessionStorage.removeItem("gymbo.auth.pending"); } catch (e0) {}
-        authNote("ما قدرناش نفتحو صفحة Google. كمّل بلا حساب، ولا جرّب من الموقع.");
-        toast("الدخول بحساب Google ما خدمش. كمّل بلا حساب.");
-        return;
-      }
+      authNote("تسجيل الدخول بحساب Google ماشي متوفر فهاد النسخة. كمّل بلا حساب، ولا عاود حمّل التطبيق.");
+      toast("Google ماشي متوفر فهاد النسخة. كمّل بلا حساب.");
+      return;
     }
     try {
       await authMod.signInWithPopup(fbAuth, provider);
@@ -2294,9 +2298,7 @@
 
   function footerNote() {
     return `<div class="footer-note">
-      رسومات التمارين من Everkinetic (Greg Priday) برخصة CC BY-SA 4.0. صور العضلات من Pexels. الموسيقى: Kevin MacLeod (incompetech.com) برخصة CC BY 4.0.<br>
-      <button class="credits-link" id="open-credits" type="button">المصادر والحقوق</button><br>
-      المعلومات هنا إرشادية وماشي نصيحة طبية. إلا كان عندك إصابة، سول شي مدرب ولا طبيب.
+      المعلومات إرشادية، ماشي نصيحة طبية. <button class="credits-link" id="open-credits" type="button">المصادر والحقوق</button>
     </div>`;
   }
 
