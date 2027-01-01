@@ -771,6 +771,9 @@
   /* ---------------- router ---------------- */
   function route() {
     CURRENT_PAGE = "";
+    /* while a session is running the coach button must not sit on top of the
+       set controls, so the floating button steps aside until the session ends */
+    document.body.classList.toggle("in-session", !!state.active);
     if (!$("#sheet").hidden) closeSheet();
     if (!state.profile) { showAuth(); return; }
     $("#auth").hidden = true;
@@ -2881,7 +2884,7 @@
     const loadCoach = () => {
       if (window.__gymboCoach) return;
       const sc = document.createElement("script");
-      sc.src = "js/coach.js?v=20";
+      sc.src = "js/coach.js?v=22";
       sc.async = true;
       document.head.appendChild(sc);
     };

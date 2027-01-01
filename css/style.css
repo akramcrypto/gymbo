@@ -879,3 +879,15 @@ body::before{
 #coach-fab:active{transform:scale(.95)}
 .coach-head .coach-ico{background:none;border:0;width:34px;height:34px;border-radius:11px}
 .coach-head .coach-ico .coach-mark{width:34px;height:34px;border-radius:11px;display:block}
+/* build 14: the coach button keeps clear of the set controls during a session */
+body.in-session #coach-fab{display:none}
+/* build 14: violet controls become lime or neutral glass — violet stays ambient only */
+.btn-primary{background:linear-gradient(135deg,#dcff6a,#b9f02f);color:#0d1200;box-shadow:0 12px 34px -12px rgba(198,255,51,.5)}
+.btn-primary:hover{box-shadow:0 16px 44px -12px rgba(198,255,51,.62)}
+.steps li::before{background:rgba(198,255,51,.92);color:#0d1200;box-shadow:none}
+.log{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1)}
+.machine-ico{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);color:#cfd2dd}
+.machine.open .chev{color:var(--lime)}
+.day.has{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#f0f1f5}
+.tip{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#d9dbe4}
+.tip svg{color:var(--lime)}

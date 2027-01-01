@@ -1060,7 +1060,7 @@
     ".coach-form{display:flex;gap:8px;align-items:center;padding:9px 13px calc(13px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--stroke)}" +
     ".coach-form input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--stroke);border-radius:14px;padding:12px 14px;font-size:14px;color:#fff}" +
     ".coach-form input::placeholder{color:var(--muted-2)}" +
-    ".coach-form button{width:44px;height:44px;flex:0 0 auto;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--violet),var(--violet-deep));color:#fff}" +
+    ".coach-form button{width:44px;height:44px;flex:0 0 auto;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#dcff6a,#b9f02f);color:#0d1200}" +
     ".coach-form button svg{width:19px;height:19px}" +
     "@media (prefers-reduced-motion:reduce){.coach-panel{animation:none}}";
 
