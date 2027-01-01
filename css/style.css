@@ -863,3 +863,13 @@ body::before{
 #coach-fab svg,#coach-fab svg *{stroke:#0C1200;fill:none}
 /* the hero keeps one warm light, not two competing washes */
 .today-hero::before{background:radial-gradient(120% 140% at 100% 0%,rgba(198,255,51,.09),transparent 58%),radial-gradient(120% 140% at 0% 0%,rgba(125,57,235,.09),transparent 62%)}
+/* build 13: the floating coach button needs a visible glyph on lime */
+#coach-fab svg{width:22px;height:22px;fill:#0C1200;stroke:none}
+/* filter and count chips follow the one-accent rule */
+.segmented button.on{background:rgba(198,255,51,.16);color:#EAFFB0;box-shadow:0 0 0 1px rgba(198,255,51,.4) inset}
+.pill.green{background:rgba(198,255,51,.14);border-color:rgba(198,255,51,.35);color:#E9FFC2}
+/* content stops above the tab bar, and the bar is opaque enough to hide what passes under it */
+#view{padding-bottom:124px}
+.tabbar{background:rgba(9,9,14,.96);-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%)}
+/* a soft scrim under the floating nav so nothing reads in the gap beneath it */
+.nav-scrim{position:fixed;left:0;right:0;bottom:0;height:calc(104px + env(safe-area-inset-bottom,0px));z-index:49;pointer-events:none;background:linear-gradient(180deg,rgba(7,7,11,0),rgba(7,7,11,.94) 30%,#07070B 62%)}

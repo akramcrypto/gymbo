@@ -1083,7 +1083,7 @@
     b.id = "coach-fab";
     b.setAttribute("aria-label", L("المدرب", "Coach"));
     b.setAttribute("title", L("المدرب", "Coach"));
-    b.innerHTML = MARK;
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l1.9 5.1 5.1 1.9-5.1 1.9L12 16.6l-1.9-5.1L5 9.6l5.1-1.9z"/><path d="M18.4 14.9l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></svg>';
     b.addEventListener("click", open);
     /* the coach is a floating button on its own, never a chip wedged into the
        header between the language button and the wordmark */
